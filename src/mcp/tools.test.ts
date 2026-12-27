@@ -62,7 +62,7 @@ test("a customer finds a time, books it and sees it", async () => {
 		days: [TUESDAY],
 		from: "13:00",
 		to: "16:00",
-		heard: { service: "أنا والولدين", day: "الثلاثا" },
+		heard: { service: ["حلاقة", "أنا والولدين"], day: ["الثلاثا"] },
 	});
 	assert.ok(found.kind === "times" && found.fits);
 	assert.deepEqual(found.days[0]?.times, ["14:00", "15:20", "15:40"]);
@@ -192,7 +192,9 @@ test("a malformed call never reaches the shop", async () => {
 		{ services: ["cut", "beard-trim", "hair-dye"] },
 		{ services: ["cut"], days: ["2027-02-30"] },
 		{ services: ["cut"], from: "5pm" },
-		{ services: ["cut"], heard: { day: "x".repeat(201) } },
+		{ services: ["cut"], heard: { day: "today" } },
+		{ services: ["cut"], heard: { day: ["x".repeat(81)] } },
+		{ services: ["cut"], heard: { day: ["one", "two", "three", "four"] } },
 	]) {
 		// AI Connect marks a tool's error with words of its own, which are not JSON.
 		await assert.rejects(call("find_times", args), SyntaxError);

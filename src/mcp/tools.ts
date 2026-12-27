@@ -49,7 +49,7 @@ const Services = z
 	.min(1)
 	.max(MAX_SERVICES)
 	.describe("Service ids exactly as the shop lists them, not names. Two are done back to back.");
-const Words = z.string().max(200).optional();
+const Quotes = z.array(z.string().min(1).max(80)).min(1).max(3).optional();
 
 const NoInput = z.object({});
 
@@ -63,10 +63,10 @@ const FindTimesInput = z.object({
 	from: Time.optional().describe("Earliest start, HH:MM on a 24 hour clock. Leave out for no limit."),
 	to: Time.optional().describe("Starts before this time, HH:MM. Leave out for no limit."),
 	heard: z
-		.object({ service: Words, day: Words, time: Words })
+		.object({ service: Quotes, day: Quotes, time: Quotes })
 		.optional()
 		.describe(
-			"The customer's own words behind each choice, copied letter for letter. Leave out a part they said nothing about.",
+			"The customer's own words, copied letter for letter, that led to each choice. Take every word that carries it, including the one that names the service (cut, beard), and leave out greetings and filler. Words that stand apart are separate quotes. Leave a part out when they said nothing about it.",
 		),
 });
 
