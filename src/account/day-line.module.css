@@ -21,6 +21,11 @@
 	--axis: calc(38 * var(--u));
 }
 
+/* Any hour would do, so nothing stands under the hours. */
+.line[data-any="true"] {
+	block-size: calc(var(--axis) + 34 * var(--u));
+}
+
 .line > * {
 	position: absolute;
 	inset-inline-start: calc(var(--at) * 100%);

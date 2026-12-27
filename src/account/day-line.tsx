@@ -62,7 +62,7 @@ export function DayLine({ offer, choice, facts, booked }: Props) {
 			<p>
 				<strong>{dayInWords(day)}</strong>, {strokes(offer, wish, free.length, more)}
 			</p>
-			<div className={styles.line} data-booked={booked} data-low={!lost && !picked}>
+			<div className={styles.line} data-booked={booked} data-low={!lost && !picked} data-any={!wish}>
 				{periods.map(({ from, to }) => (
 					<i key={from} className={styles.open} style={across([minutesOf(from), minutesOf(to)])} />
 				))}
