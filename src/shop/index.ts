@@ -15,4 +15,11 @@ export function shopFrom(env: Readonly<Record<string, string | undefined>>): Sho
 	return createRehearsalShop();
 }
 
-export const shop = shopFrom(process.env);
+/**
+ * Pages and the endpoint each load a copy of this module, and an invented shop keeps its bookings in
+ * memory. So there is one shop until the server stops, also while its code changes in development.
+ */
+const everywhere = globalThis as { bookingShop?: Shop };
+everywhere.bookingShop ??= shopFrom(process.env);
+
+export const shop = everywhere.bookingShop;
