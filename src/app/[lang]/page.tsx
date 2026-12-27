@@ -11,11 +11,19 @@ export const dynamic = "force-dynamic";
 
 interface Props {
 	params: Promise<{ lang: string }>;
-	searchParams: Promise<{ as?: string }>;
+	searchParams: Promise<Practice>;
 }
 
-/** The sample customer: approved, or `as=pending`, or `as=visitor` who has yet to sign in. */
-function rehearsalOf({ services, windowDays }: ShopFacts, today: string, as?: string) {
+interface Practice {
+	/** The sample customer: approved, or `pending`, or a `visitor` who has yet to sign in. */
+	as?: string;
+	/** `rehearsal` has the stand-in read the sentences although a site key would let a real AI. */
+	ai?: string;
+}
+
+const siteKey = process.env.NEXT_PUBLIC_TENSORPASS_SITE_KEY || null;
+
+function rehearsalOf({ services, windowDays }: ShopFacts, today: string, { as, ai }: Practice) {
 	if (process.env.NODE_ENV === "production" || process.env.SHOP_SLUG) return null;
 	const [plain, , one, two] = services.map(({ id }) => id);
 	if (!plain || !one || !two) return null;
@@ -23,9 +31,7 @@ function rehearsalOf({ services, windowDays }: ShopFacts, today: string, as?: st
 	return {
 		token: as === "pending" ? PENDING_TOKEN : APPROVED_TOKEN,
 		signedIn: as !== "visitor",
-		services: { plain, one, two },
-		days,
-		thinks: 1100,
+		ai: siteKey && ai !== "rehearsal" ? null : { services: { plain, one, two }, days, thinks: 1100 },
 	};
 }
 
@@ -40,8 +46,8 @@ export default async function Page({ params, searchParams }: Props) {
 			facts={facts}
 			drawnAt={now.getTime()}
 			language={lang}
-			siteKey={process.env.NEXT_PUBLIC_TENSORPASS_SITE_KEY ?? null}
-			rehearsal={rehearsalOf(facts, day, (await searchParams).as)}
+			siteKey={siteKey}
+			rehearsal={rehearsalOf(facts, day, await searchParams)}
 		/>
 	);
 }

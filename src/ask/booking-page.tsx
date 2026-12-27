@@ -17,16 +17,16 @@ interface Props {
 	drawnAt: number;
 	language: Language;
 	siteKey: string | null;
-	/** Set in development without a real shop: a sample customer and a stand-in for their AI account. */
-	rehearsal: (Rehearsal & { token: string; signedIn: boolean }) | null;
+	/** Set in development without a real shop: a sample customer, and a stand-in for their AI where none is real. */
+	rehearsal: { token: string; signedIn: boolean; ai: Rehearsal | null } | null;
 }
 
 export function BookingPage({ facts, drawnAt, language, siteKey, rehearsal }: Props) {
 	const now = useShopNow(drawnAt, facts.timeZone);
 	const [client] = useState(() => {
 		// The first condition is known while building, which leaves the stand-in out of the real page.
-		if (process.env.NODE_ENV !== "production" && rehearsal && typeof window !== "undefined")
-			Object.assign(window, { aiwallet: rehearsalWallet(rehearsal) });
+		if (process.env.NODE_ENV !== "production" && rehearsal?.ai && typeof window !== "undefined")
+			Object.assign(window, { aiwallet: rehearsalWallet(rehearsal.ai) });
 		return new AiConnect(siteKey ? { siteKey } : {});
 	});
 	const [token, setToken] = useState(rehearsal?.signedIn ? rehearsal.token : null);
