@@ -1,8 +1,11 @@
 /** What a customer's words can settle. */
 export type Part = "service" | "day" | "time";
 
-/** The customer's own words that led the model to each choice, as it quoted them. */
-export type Heard = Partial<Record<Part, string>>;
+/**
+ * The customer's own words that led the model to each choice, as it quoted them. What is said about one
+ * thing often stands in two places: "a cut today, for my two boys too".
+ */
+export type Heard = Partial<Record<Part, string[]>>;
 
 /** One word as written, and what it settled. A word that settled nothing is cut. */
 export interface Word {
@@ -53,10 +56,12 @@ export function cut(sentence: string, heard: Heard): Word[] | null {
 	const plain = words.map(({ text }) => bare(text));
 	let kept = false;
 	for (const part of PARTS) {
-		const place = heard[part] ? find(plain, heard[part]) : null;
-		if (!place) continue;
-		kept = true;
-		for (const word of words.slice(...place)) word.parts.push(part);
+		for (const quote of heard[part] ?? []) {
+			const place = find(plain, quote);
+			if (!place) continue;
+			kept = true;
+			for (const word of words.slice(...place)) if (!word.parts.includes(part)) word.parts.push(part);
+		}
 	}
 	return kept ? words : null;
 }
