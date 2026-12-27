@@ -1,0 +1,51 @@
+.line {
+	position: relative;
+	font-size: calc(38 * var(--l));
+}
+
+.value {
+	flex: none;
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+.line[data-part="time"] .value {
+	font-size: calc(74 * var(--l));
+	line-height: 1;
+	letter-spacing: -0.015em;
+}
+
+.shekel {
+	block-size: 0.4em;
+	margin-inline-end: 0.14em;
+	vertical-align: 0.28em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 14;
+}
+
+.under {
+	display: flex;
+	justify-content: space-between;
+	gap: calc(16 * var(--u));
+	margin-block-start: calc(-2 * var(--u));
+	font-size: calc(17 * var(--u));
+	line-height: 1.5;
+}
+
+.under > span {
+	color: var(--quiet);
+}
+
+.under button {
+	flex: none;
+	text-decoration: underline 1px;
+	text-underline-offset: 0.3em;
+}
+
+/* The whole line is the button, not only its few words. */
+.under button::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}

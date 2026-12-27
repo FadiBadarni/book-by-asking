@@ -1,0 +1,43 @@
+.board {
+	display: grid;
+	flex: 0 1 auto;
+	align-content: start;
+	gap: calc(14 * var(--u));
+	min-block-size: 0;
+	margin-block-start: calc(20 * var(--u));
+	padding-block-end: calc(12 * var(--u));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	transition: --stretch 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Until the sentence is cut, the lines keep their place without showing. */
+.board[data-settled="false"] {
+	--stretch: 0;
+	visibility: hidden;
+}
+
+.others {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 calc(14 * var(--u));
+	font-size: calc(17 * var(--u));
+}
+
+.others > span {
+	color: var(--quiet);
+}
+
+.others > button {
+	margin-inline-start: auto;
+	text-decoration: underline 1px;
+	text-underline-offset: 0.3em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.board {
+		transition: none;
+	}
+}

@@ -1,0 +1,78 @@
+.rows,
+.times {
+	padding: 0;
+	list-style: none;
+}
+
+.rows {
+	font-size: calc(23 * var(--u));
+}
+
+.rows button {
+	display: block;
+	inline-size: 100%;
+	padding-block: calc(6 * var(--u));
+}
+
+/* Chosen means reaching: the stroke runs out to the value, and is cut short everywhere else. */
+.rows button {
+	--stretch: 0;
+	transition: --stretch 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rows button[aria-pressed="true"] {
+	--stretch: 1;
+}
+
+.value {
+	flex: none;
+	font-weight: 400;
+	unicode-bidi: isolate;
+}
+
+.times {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(4 * var(--u)) calc(17 * var(--u));
+	font-size: calc(27 * var(--u));
+	font-weight: 600;
+}
+
+.times button {
+	padding-block: calc(7 * var(--u));
+	line-height: 1.25;
+	text-decoration: underline 1px;
+	text-underline-offset: 0.28em;
+}
+
+.times button[aria-pressed="true"] {
+	text-decoration-thickness: 0.117em;
+}
+
+.nearest {
+	display: grid;
+	gap: calc(8 * var(--u));
+	padding-block-start: calc(6 * var(--u));
+}
+
+.nearest h2 {
+	color: var(--quiet);
+	font-size: calc(17 * var(--u));
+	font-weight: 400;
+}
+
+.nearest h3 {
+	font-size: calc(19 * var(--u));
+	font-weight: 600;
+}
+
+.nearest h3 bdi {
+	color: var(--quiet);
+	font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rows button {
+		transition: none;
+	}
+}
