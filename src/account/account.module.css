@@ -1,5 +1,5 @@
 .account {
-	--u: clamp(0.82px, 100cqb / 820, 1.25px);
+	--u: clamp(0.8px, 100cqb / 820, 1.25px);
 	--ground: #e6e7e4;
 	display: none;
 	padding: calc(18 * var(--u)) calc(64 * var(--u)) calc(20 * var(--u));
@@ -48,7 +48,7 @@
 	display: grid;
 	gap: calc(10 * var(--u));
 	max-inline-size: calc(760 * var(--u));
-	margin-block-start: calc(30 * var(--u));
+	margin-block-start: calc(24 * var(--u));
 }
 
 .step > p:last-child {
@@ -58,7 +58,7 @@
 /* Who decides stands level with the bar that does it. */
 .step[data-last="true"] {
 	margin-block-start: auto;
-	padding-block-start: calc(20 * var(--u));
+	padding-block-start: calc(16 * var(--u));
 }
 
 .invitation {
