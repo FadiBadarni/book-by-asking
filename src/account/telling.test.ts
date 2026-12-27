@@ -45,15 +45,15 @@ test("the shop's answer says why this time is offered", () => {
 		aboutTheShop(seen({ offer: offerOf(search, times, {}) }), facts)?.text;
 	assert.equal(
 		text(around, found(["16:20", "17:20"], "17:20")),
-		"It looked for a free time around 17:00, long enough for a haircut, and found 2. 17:20 is the closest, so the page offers it.",
+		"It looked within an hour of 17:00 for a free time long enough for a haircut, and found 2. 17:20 is the closest, so the page offers it.",
 	);
-	assert.match(text(around, found(["16:40", "17:20"], "17:20")) ?? "", /16:40 is just as close as 17:20/);
+	assert.match(text(around, found(["16:40", "17:20"], "17:20")) ?? "", /16:40 and 17:20 are equally close/);
 	assert.match(text(around, found(["17:00"], "17:00")) ?? "", /found one\. 17:00 itself is one of them\.$/);
 	assert.match(
 		text({ services: ["cut"] }, found(["11:00"], "11:00", 16)) ?? "",
-		/found 17\. 11:00 is the first/,
+		/found 17 that day\. 11:00 is the first/,
 	);
-	assert.match(text(around, found(["15:20"], null)) ?? "", /^Nothing is free around 17:00\./);
+	assert.match(text(around, found(["15:20"], null)) ?? "", /^Nothing is free near 17:00\./);
 });
 
 test("a time somebody else took is told as the shop's refusal", () => {
@@ -68,7 +68,7 @@ test("nothing is called booked before the customer's own tap", () => {
 	assert.match(aboutYou(seen({ offer }))?.text ?? "", /^Nothing is booked yet\./);
 	assert.match(
 		aboutYou(seen({ offer, askedByModel: true }))?.text ?? "",
-		/^The AI asked to book 17:20\. It has to wait/,
+		/^The AI asked to book 17:20, .* Nothing is booked until you tap/,
 	);
 	assert.match(
 		aboutYou(seen({ offer, standing: "signed_out" }))?.text ?? "",

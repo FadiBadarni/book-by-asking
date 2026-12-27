@@ -36,7 +36,7 @@ const PROBLEM: Record<DayProblem, (day: string) => string> = {
 };
 
 export function aboutTheAi({ sentence, reading, reply }: Seen, account: string | null): Told {
-	const given = `Besides the sentence, ${account ?? "a free AI"} got the shop's public prices and hours, and whether you may book. Never your name or your sign-in.`;
+	const given = `Besides the sentence, ${account ?? "a free AI"} got the shop's public prices and hours, whether you may book, and your booking if you have one. Never your name or your sign-in.`;
 	if (!sentence) return { title: "No AI here", text: "You are choosing by hand, straight from the shop." };
 	if (reply?.failed)
 		return {
@@ -46,7 +46,7 @@ export function aboutTheAi({ sentence, reading, reply }: Seen, account: string |
 	if (reply && /[?\u061f]\s*$/u.test(reply.text))
 		return {
 			title: "The AI asks back",
-			text: "It is told to ask only when the price depends on the answer. Everything else it reads as a person at the counter would.",
+			text: "It is told to ask only when the price depends on the answer: children without a number, or more services than one booking holds.",
 		};
 	if (reply)
 		return {
@@ -55,7 +55,7 @@ export function aboutTheAi({ sentence, reading, reply }: Seen, account: string |
 		};
 	if (!reading) return { title: "The AI is reading", text: given };
 	const cut = reading.words?.some(({ parts }) => parts.length === 0);
-	return { title: "The AI understood", text: cut ? `Grey words changed nothing. ${given}` : given };
+	return { title: "The AI understood", text: cut ? `Grey words did not change the search. ${given}` : given };
 }
 
 /** Why the page offers this time and no other of the free ones. */
@@ -66,7 +66,7 @@ function whyBest({ search, found }: Pick<Offer, "search" | "found">, free: reado
 	if (!near) return `${best} is the first, so the page offers it.`;
 	const before = clockTimeOf(2 * minutesOf(near) - minutesOf(best));
 	return before < best && free.includes(before)
-		? `${before} is just as close as ${best}, but whoever names an hour is seldom free before it, so the page offers the later one.`
+		? `${before} and ${best} are equally close, and its rule is to put the later one first.`
 		: `${best} is the closest, so the page offers it.`;
 }
 
@@ -88,7 +88,9 @@ export function aboutTheShop({ sentence, reading, offer, choice }: Seen, facts: 
 	}
 	const { times, more } = found.days.find(({ day }) => day === found.best?.day) ?? { times: [], more: 0 };
 	const count = times.length + more;
-	const sought = `It looked for a free time${hours ? ` ${hours}` : ""}, long enough for ${servicesInWords(search.services, facts)}, and found ${count === 1 ? "one" : count}.`;
+	const where = search.near ? ` within an hour of ${search.near}` : hours ? ` ${hours}` : "";
+	const thatDay = search.days?.length === 1 ? "" : " that day";
+	const sought = `It looked${where} for a free time long enough for ${servicesInWords(search.services, facts)}, and found ${count === 1 ? "one" : count}${thatDay}.`;
 	const byHand = sentence && offer !== reading?.offer;
 	return {
 		title: "The shop answered",
@@ -134,7 +136,7 @@ export function aboutYou(seen: Seen): Told | null {
 	if (askedByModel)
 		return {
 			title: "You decide",
-			text: `The AI asked to book ${choice.time}. It has to wait: only your tap on the red bar lets that through.`,
+			text: `The AI asked to book ${choice.time}, and the page holds that request. Nothing is booked until you tap the red bar.`,
 		};
 	const limit = sentence ? "The AI can only search and ask. " : "";
 	const tap =

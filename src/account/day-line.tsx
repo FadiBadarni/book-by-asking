@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
 import type { Choice, Offer } from "../ask/offer.ts";
 import { CLOSE } from "../mcp/hours.ts";
-import { minutesOf, weekdayOf } from "../shop/dates.ts";
+import { clockTimeOf, minutesOf, weekdayOf } from "../shop/dates.ts";
 import type { ShopFacts } from "../shop/types.ts";
 import styles from "./day-line.module.css";
-import { dayInWords } from "./english.ts";
+import { dayInWords, hoursInWords } from "./english.ts";
 
 interface Props {
 	offer: Offer;
@@ -21,6 +21,16 @@ function wishOf({ search: { near, from, to } }: Offer, [opens, closes]: Span): S
 	if (near) return [Math.max(opens, minutesOf(near) - CLOSE), Math.min(closes, minutesOf(near) + CLOSE)];
 	if (!from && !to) return null;
 	return [from ? minutesOf(from) : opens, to ? minutesOf(to) : closes];
+}
+
+/** What the strokes are: which free times of that day, and how many of them there is no stroke for. */
+function strokes({ search, found }: Offer, wish: Span | null, shown: number, more: number): string {
+	if (shown === 0) return "nothing free";
+	if (!found.fits) return "the closest free times";
+	const which = search.near ? "closest" : "first";
+	const free = more > 0 ? `the ${which} ${shown} of ${shown + more} free times` : "free times";
+	const hours = search.near && wish ? { from: clockTimeOf(wish[0]), to: clockTimeOf(wish[1]) } : search;
+	return [free, hoursInWords(hours)].filter(Boolean).join(" ");
 }
 
 /**
@@ -41,7 +51,6 @@ export function DayLine({ offer, choice, facts, booked }: Props) {
 
 	const wish = wishOf(offer, [opens, closes]);
 	const { times: free, more } = found.days.find((each) => each.day === day) ?? { times: [], more: 0 };
-	const shown = search.near || !found.fits ? "closest" : "first";
 	const lost = taken?.day === day ? taken.time : null;
 	const picked = choice?.day === day ? choice.time : null;
 	const hours = Array.from({ length: Math.floor(closes / 60) - Math.ceil(opens / 60) + 1 }, (_, i) => {
@@ -51,8 +60,7 @@ export function DayLine({ offer, choice, facts, booked }: Props) {
 	return (
 		<div className={styles.drawing} aria-hidden="true">
 			<p>
-				<strong>{dayInWords(day)}</strong>
-				{more > 0 ? `, the ${shown} ${free.length} of its ${free.length + more} free times` : null}
+				<strong>{dayInWords(day)}</strong>, {strokes(offer, wish, free.length, more)}
 			</p>
 			<div className={styles.line} data-booked={booked} data-low={!lost && !picked}>
 				{periods.map(({ from, to }) => (

@@ -28,14 +28,14 @@ export function daysInWords(days: readonly LocalDay[]): string {
 	return days.length > 2 ? `any of ${days.length} days` : days.map(dayInWords).join(" or ");
 }
 
-/** The hours a search was made for, to stand after "free": "around 17:00". Null when any hour will do. */
+/** The hours a search was made for, to stand after "free": "near 17:00". Null when any hour will do. */
 export function hoursInWords(hours: Hours): string | null {
 	const only = onlyHour(hours);
 	if (only) return `at ${only} exactly`;
 	const { from, to, near } = hours;
-	if (near) return `around ${near}`;
+	if (near) return `near ${near}`;
 	if (from && to) return `between ${from} and ${to}`;
-	return from ? `from ${from}` : to ? `before ${to}` : null;
+	return from ? `from ${from} on` : to ? `before ${to}` : null;
 }
 
 /** Services by their English names, or by the shop's own where it has none. */

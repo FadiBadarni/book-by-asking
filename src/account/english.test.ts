@@ -12,10 +12,10 @@ test("a day keeps its date and month together", () => {
 });
 
 test("hours are told the way they were asked for", () => {
-	assert.equal(hoursInWords({ near: "17:00" }), "around 17:00");
+	assert.equal(hoursInWords({ near: "17:00" }), "near 17:00");
 	assert.equal(hoursInWords({ from: "17:00", to: "17:01" }), "at 17:00 exactly");
 	assert.equal(hoursInWords({ from: "16:00", to: "18:00" }), "between 16:00 and 18:00");
-	assert.equal(hoursInWords({ from: "17:00" }), "from 17:00");
+	assert.equal(hoursInWords({ from: "17:00" }), "from 17:00 on");
 	assert.equal(hoursInWords({ to: "13:00" }), "before 13:00");
 	assert.equal(hoursInWords({}), null);
 });
