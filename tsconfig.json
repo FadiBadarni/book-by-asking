@@ -17,8 +17,15 @@
 		"isolatedModules": true,
 		"skipLibCheck": true,
 		"incremental": true,
-		"plugins": [{ "name": "next" }],
-		"paths": { "@/*": ["./src/*"] }
+		"plugins": [
+			{
+				"name": "next"
+			}
+		],
+		"paths": {
+			"@/*": ["./src/*"]
+		},
+		"allowJs": true
 	},
 	"include": [
 		"next-env.d.ts",
