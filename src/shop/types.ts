@@ -8,6 +8,8 @@ export interface Service {
 	/** Short and stable, so a model copies it without mistakes. */
 	id: string;
 	name: string;
+	/** What the shop calls it in Hebrew, where it has such a name. */
+	hebrew?: string;
 	/** In shekels. */
 	price: number;
 	/** How much of the day it takes. Cuts run early or late, so no finishing time is ever shown. */
