@@ -24,7 +24,8 @@ interface Props {
 export function BookingPage({ facts, drawnAt, language, siteKey, rehearsal }: Props) {
 	const now = useShopNow(drawnAt, facts.timeZone);
 	const [client] = useState(() => {
-		if (rehearsal && typeof window !== "undefined")
+		// The first condition is known while building, which leaves the stand-in out of the real page.
+		if (process.env.NODE_ENV !== "production" && rehearsal && typeof window !== "undefined")
 			Object.assign(window, { aiwallet: rehearsalWallet(rehearsal) });
 		return new AiConnect(siteKey ? { siteKey } : {});
 	});
