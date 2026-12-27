@@ -1,0 +1,12 @@
+/* A hundredth of its type size is the page's unit, which the drawing reads. */
+.hair {
+	--figures: var(--lettering);
+	min-block-size: 0;
+	font-size: calc(100 * var(--u));
+}
+
+.hair canvas {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+}
