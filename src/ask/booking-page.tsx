@@ -4,33 +4,34 @@ import { AiConnect } from "@tensorpass/aiconnect";
 import { AiConnectProvider } from "@tensorpass/aiconnect-react";
 import "@tensorpass/aiconnect-react/styles.css";
 import { useMemo, useState } from "react";
-import type { ShopNow } from "../mcp/instructions.ts";
 import type { ShopFacts } from "../shop/types.ts";
 import type { Language } from "./language.ts";
 import { type Rehearsal, rehearsalWallet } from "./rehearsal/wallet.ts";
 import type { Session } from "./session.ts";
 import { Stage } from "./stage.tsx";
+import { useShopNow } from "./use-shop-now.ts";
 
 interface Props {
 	facts: ShopFacts;
-	now: ShopNow;
+	/** When the server drew the page, in epoch milliseconds. */
+	drawnAt: number;
 	language: Language;
 	siteKey: string | null;
 	/** Set in development without a real shop: a sample customer and a stand-in for their AI account. */
-	rehearsal: (Rehearsal & { token: string }) | null;
+	rehearsal: (Rehearsal & { token: string; signedIn: boolean }) | null;
 }
 
-export function BookingPage({ facts, now, language, siteKey, rehearsal }: Props) {
+export function BookingPage({ facts, drawnAt, language, siteKey, rehearsal }: Props) {
+	const now = useShopNow(drawnAt, facts.timeZone);
 	const [client] = useState(() => {
 		if (rehearsal && typeof window !== "undefined")
 			Object.assign(window, { aiwallet: rehearsalWallet(rehearsal) });
 		return new AiConnect(siteKey ? { siteKey } : {});
 	});
-	const [token, setToken] = useState(rehearsal?.token ?? null);
+	const [token, setToken] = useState(rehearsal?.signedIn ? rehearsal.token : null);
 	const session = useMemo<Session>(
 		() => ({
 			token,
-			standing: token ? "approved" : "signed_out",
 			signIn: () => rehearsal && setToken(rehearsal.token),
 		}),
 		[token, rehearsal],
