@@ -1,0 +1,74 @@
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 0.25em;
+	font-weight: 700;
+	line-height: 1.4;
+	white-space: pre;
+}
+
+/* The word that stretches keeps its value beside it, whatever wraps above. */
+.reach {
+	display: flex;
+	flex: 1 1 auto;
+	column-gap: 0.25em;
+	align-items: baseline;
+}
+
+/* --stretch runs from 0, cut short, to 1, which takes all the room the row has left. */
+.drawn {
+	display: flex;
+	flex: var(--stretch) 1 auto;
+	align-items: baseline;
+}
+
+/* The strokes are drawn at the thickness both typefaces share, on the lines their letters stand on. */
+.join,
+.after,
+.top,
+.both {
+	flex: 1 1 0;
+	align-self: baseline;
+	min-inline-size: 0;
+	/* A hair of overlap hides the seam between a letter and its stroke. */
+	margin-inline: -0.012em;
+}
+
+.join,
+.after {
+	block-size: 0.12em;
+	background: currentColor;
+}
+
+/* The letter before it thins a little towards its end, so the stroke starts where it is still full. */
+.join {
+	margin-inline-start: -0.06em;
+}
+
+.after {
+	margin-inline: 0.2em 0;
+}
+
+.top,
+.both {
+	block-size: 0.589em;
+	background: linear-gradient(currentColor, currentColor) top / 100% 0.118em no-repeat;
+}
+
+.both {
+	background:
+		linear-gradient(currentColor, currentColor) top / 100% 0.118em no-repeat,
+		linear-gradient(currentColor, currentColor) bottom / 100% 0.118em no-repeat;
+}
+
+/* One letter shown as two halves, each clipped at the cut. */
+.right,
+.left {
+	flex: none;
+	clip-path: inset(-0.5em 0);
+}
+
+.left {
+	direction: ltr;
+}
