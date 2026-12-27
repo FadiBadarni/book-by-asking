@@ -10,6 +10,8 @@ export interface Service {
 	name: string;
 	/** What the shop calls it in Hebrew, where it has such a name. */
 	hebrew?: string;
+	/** What it is in English, as it stands inside a sentence, for readers who know neither of the page's languages. */
+	english?: string;
 	/** In shekels. */
 	price: number;
 	/** How much of the day it takes. Cuts run early or late, so no finishing time is ever shown. */
