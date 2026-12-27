@@ -13,10 +13,9 @@ import type { Part } from "./heard.ts";
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./language.ts";
 import { change } from "./motion.ts";
 import { Sentence } from "./sentence.tsx";
-import type { Session } from "./session.ts";
 import styles from "./stage.module.css";
 import { Stretched } from "./stretched.tsx";
-import { type Trouble, useBooking } from "./use-booking.ts";
+import type { BookingState, Trouble } from "./use-booking.ts";
 import { useCut } from "./use-cut.ts";
 import { useVisibleHeight } from "./use-visible-height.ts";
 
@@ -24,7 +23,12 @@ interface Props {
 	facts: ShopFacts;
 	now: ShopNow;
 	language: Language;
-	session: Session;
+	booking: BookingState;
+	/** What is being written, sent or not. */
+	draft: string;
+	onDraft: (draft: string) => void;
+	/** What follows the language in this page's address. */
+	path: string;
 }
 
 function troubleText(trouble: Trouble | null, copy: Copy): string | null {
@@ -32,18 +36,16 @@ function troubleText(trouble: Trouble | null, copy: Copy): string | null {
 	return typeof trouble === "string" ? copy[trouble] : copy.refused[trouble.reason];
 }
 
-export function Stage({ facts, now, language, session }: Props) {
+export function Stage({ facts, now, language, booking, draft, onDraft, path }: Props) {
 	const copy = COPY[language];
 	const { state, openPicker } = useAiConnect();
 	const account = state.status === "connected" ? state.providerName : null;
-	const booking = useBooking(facts, now, session);
 	const { offer, choice, mine, reading, reply, sentence } = booking;
 	// A time somebody else took says so on its own line.
 	const trouble = offer?.taken ? null : troubleText(booking.trouble, copy);
 	useVisibleHeight();
 
 	const stage = useRef<HTMLElement>(null);
-	const [draft, setDraft] = useState("");
 	const [writing, setWriting] = useState(true);
 	const [open, setOpen] = useState<Part | null>(null);
 	const { cut, skip, swept, again } = useCut(stage, !writing && offer !== null, reading?.words ?? null);
@@ -61,8 +63,8 @@ export function Stage({ facts, now, language, session }: Props) {
 	const asksBack = reply !== null && !reply.failed;
 	useEffect(() => {
 		// A question back is answered with new words; after a failure the same ones are sent again.
-		if (asksBack) setDraft("");
-	}, [asksBack]);
+		if (asksBack) onDraft("");
+	}, [asksBack, onDraft]);
 
 	const send = () => {
 		if (!booking.answering) return openPicker();
@@ -84,7 +86,7 @@ export function Stage({ facts, now, language, session }: Props) {
 	};
 
 	const rewrite = () => {
-		setDraft(sentence);
+		onDraft(sentence);
 		setOpen(null);
 		setWriting(true);
 		booking.restart();
@@ -105,7 +107,7 @@ export function Stage({ facts, now, language, session }: Props) {
 			<header className={styles.head}>
 				<p>{facts.name}</p>
 				{phase === "writing" && other ? (
-					<a href={`/${other}`} hrefLang={other} lang={other}>
+					<a href={`/${other}${path}`} hrefLang={other} lang={other}>
 						{LANGUAGE_NAMES[other]}
 					</a>
 				) : null}
@@ -122,7 +124,7 @@ export function Stage({ facts, now, language, session }: Props) {
 			</header>
 
 			{phase === "writing" ? (
-				<Compose copy={copy} reply={reply} draft={draft} onDraft={setDraft} onSend={send} trouble={trouble} />
+				<Compose copy={copy} reply={reply} draft={draft} onDraft={onDraft} onSend={send} trouble={trouble} />
 			) : null}
 
 			{(phase === "looking" || phase === "cutting" || cut === "sweeping") && phase !== "booked" ? (
@@ -191,7 +193,7 @@ export function Stage({ facts, now, language, session }: Props) {
 					onCancel={async () => {
 						await booking.cancel();
 						setWriting(true);
-						setDraft("");
+						onDraft("");
 					}}
 				/>
 			) : null}

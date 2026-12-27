@@ -248,6 +248,8 @@ export function useBooking(facts: ShopFacts, now: ShopNow, session: Session) {
 		reading,
 		offer,
 		choice,
+		/** Whether the model asked to book the choice. It waits for the customer's yes like any other. */
+		askedByModel: asked !== null && !chosen,
 		mine,
 		madeWith,
 		standing,
