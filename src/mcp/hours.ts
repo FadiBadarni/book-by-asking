@@ -11,7 +11,7 @@ export interface Hours {
 }
 
 /** How far from the hour they named a time is still close to it, in minutes. */
-const CLOSE = 60;
+export const CLOSE = 60;
 
 /** The minutes between two times of a day. */
 export const apart = (a: ClockTime, b: ClockTime) => Math.abs(minutesOf(a) - minutesOf(b));
