@@ -1,9 +1,9 @@
 .account {
-	--u: clamp(0.8px, 100cqb / 820, 1.25px);
+	--u: clamp(0.8px, min(100cqb / 820, (100cqi - 400px) / 780), 1.25px);
 	--ground: #e6e7e4;
+	position: relative;
 	display: none;
-	padding: calc(18 * var(--u)) calc(64 * var(--u)) calc(20 * var(--u));
-	overflow: hidden auto;
+	overflow: hidden;
 	background: var(--ground);
 	color: var(--hair);
 	font-family: var(--font-miriam), var(--font-firjar), sans-serif;
@@ -13,8 +13,54 @@
 
 @container (min-width: 900px) and (aspect-ratio > 1) {
 	.account {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+}
+
+/* Its least height keeps the floor of the drawing where it is while the words change. */
+.words {
+	display: flex;
+	flex-direction: column;
+	min-block-size: calc(306 * var(--u));
+	padding: calc(16 * var(--u)) calc(64 * var(--u)) calc(14 * var(--u));
+}
+
+.words > p {
+	max-inline-size: calc(720 * var(--u));
+	margin-block-start: calc(10 * var(--u));
+}
+
+.words p {
+	text-wrap: balance;
+}
+
+.words h2 {
+	font-size: calc(38 * var(--u));
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.quiet {
+	color: var(--ash);
+}
+
+/* Whose turn it is stands level with the bar that books. */
+.words footer {
+	margin-block-start: auto;
+	padding-block-start: calc(12 * var(--u));
+}
+
+/* It names the offered time, so it waits for the cuts that lead there. */
+@media (prefers-reduced-motion: no-preference) {
+	.turn {
+		animation: appear 240ms var(--at) backwards;
+	}
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
 	}
 }
 
@@ -22,78 +68,52 @@
 	display: flex;
 	justify-content: space-between;
 	gap: calc(24 * var(--u));
-	max-inline-size: calc(760 * var(--u));
+	margin-block-start: calc(4 * var(--u));
 	color: var(--ash);
 	font-size: calc(15 * var(--u));
 }
 
-.label button {
+.account button {
 	flex: none;
 	color: var(--hair);
 	text-decoration: underline 1px;
 	text-underline-offset: 0.3em;
 }
 
-.meaning {
-	color: var(--ash);
+.exact {
+	position: absolute;
+	inset: 0;
+	padding: calc(18 * var(--u)) calc(64 * var(--u));
+	overflow: hidden auto;
+	background: var(--ground);
 }
 
-.account h2 {
-	font-size: calc(26 * var(--u));
-	font-weight: 700;
-	line-height: 1.3;
-}
-
-.step {
-	display: grid;
-	gap: calc(10 * var(--u));
-	max-inline-size: calc(760 * var(--u));
-	margin-block-start: calc(24 * var(--u));
-}
-
-.step > p:last-child {
-	text-wrap: pretty;
-}
-
-/* Who decides stands level with the bar that does it. */
-.step[data-last="true"] {
-	margin-block-start: auto;
-	padding-block-start: calc(16 * var(--u));
-}
-
-.invitation {
-	display: grid;
-	gap: calc(18 * var(--u));
-	max-inline-size: calc(660 * var(--u));
-	margin-block: auto;
-}
-
-.invitation h2 {
-	font-size: calc(44 * var(--u));
-	line-height: 1.15;
-	text-wrap: balance;
+.invitation > p {
+	margin-block-start: calc(10 * var(--u));
 }
 
 .invitation ul {
 	display: grid;
-	gap: calc(18 * var(--u));
+	grid-template-columns: repeat(3, auto);
+	justify-content: space-between;
+	gap: calc(20 * var(--u));
+	max-inline-size: calc(860 * var(--u));
+	margin-block-start: calc(22 * var(--u));
 	padding: 0;
 	list-style: none;
 }
 
-.invitation li {
-	display: grid;
-	justify-items: start;
-}
-
 .invitation button {
-	font-size: calc(25 * var(--u));
+	font-size: calc(17 * var(--u));
 	font-weight: 700;
-	line-height: 1.4;
-	text-decoration: underline 1px;
-	text-underline-offset: 0.3em;
+	line-height: 1.6;
 }
 
-.invitation li span {
+/* The sentence sets the width of its column, and its meaning keeps to it. */
+.invitation li p {
+	inline-size: 0;
+	min-inline-size: 100%;
 	color: var(--ash);
+	font-size: calc(16 * var(--u));
+	line-height: 1.4;
 }

@@ -1,75 +1,80 @@
-import { useAiConnect } from "@tensorpass/aiconnect-react";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { VisitState } from "../ask/visit.tsx";
 import styles from "./account.module.css";
-import { DayLine } from "./day-line.tsx";
+import { captionOf } from "./captions.ts";
+import { Cuts } from "./cuts.tsx";
 import { Exchange } from "./exchange.tsx";
-import { Glossed } from "./glossed.tsx";
+import { Hair } from "./hair.tsx";
+import { beatsOf, endOf } from "./hair-scene.ts";
 import { EXAMPLES, Invitation } from "./invitation.tsx";
-import { aboutTheAi, aboutTheShop, aboutYou, type Told } from "./telling.ts";
+import { type FreeTime, fatesOf, strandsOf, withBooking } from "./strands.ts";
+import { useFreeTime } from "./use-free-time.ts";
 
-function Step({ told, last, children }: { told: Told; last?: boolean; children?: ReactNode }) {
-	return (
-		<section className={styles.step} data-last={last}>
-			<h2>{told.title}</h2>
-			{children}
-			<p>{told.text}</p>
-		</section>
-	);
+interface Props extends VisitState {
+	/** What was free when the page opened, and how to ask again. */
+	free: FreeTime;
+	readFree: () => Promise<FreeTime>;
 }
 
 /**
- * What the AI, the shop and the customer each did, in English and from what really happened. It is for
- * people who build such pages, so it stands beside the page and never in it.
+ * What the AI, the shop and the customer each did, drawn and told in English from what really
+ * happened. It is for people who build such pages, so it stands beside the page and never in it.
  */
-export function Account({ facts, language, booking, write }: VisitState) {
-	const { state } = useAiConnect();
-	const account = state.status === "connected" ? state.providerName : null;
-	const { sentence, reading, offer, choice, mine, madeWith, sent } = booking;
+export function Account({ facts, language, booking, write, free: first, readFree }: Props) {
+	const { sentence, reading, mine, sent } = booking;
+	const free = useFreeTime(first, readFree, booking);
 	const [asSent, setAsSent] = useState(false);
 	const exact = asSent && sent.turns.length > 0;
-	const example = EXAMPLES[language].find(({ say }) => say === sentence);
-	const shop = aboutTheShop(booking, facts);
-	const you = aboutYou(booking);
+	const opener = useRef<HTMLButtonElement>(null);
+	const close = () => {
+		flushSync(() => setAsSent(false));
+		opener.current?.focus();
+	};
+	const strands = useMemo(() => {
+		const all = strandsOf(free);
+		return mine ? withBooking(all, mine) : all;
+	}, [free, mine]);
+	const calendar = free.days.map(({ day }) => day).join();
+	const read = reading?.offer ?? null;
+	const beats = useMemo(
+		() => (read ? beatsOf(read, fatesOf(strands, read, facts)) : []),
+		[read, strands, facts],
+	);
+	const caption = captionOf(booking);
+	const example = read ? undefined : EXAMPLES[language].find(({ say }) => say === sentence);
 	return (
-		<aside
-			className={styles.account}
-			lang="en"
-			dir="ltr"
-			aria-label="What happens on the page"
-			aria-live={exact ? "off" : "polite"}
-		>
-			<div className={styles.label}>
-				<p>Prototype with an invented shop. Nothing booked here reaches a barber.</p>
-				{sent.turns.length > 0 ? (
-					<button type="button" onClick={() => setAsSent(!asSent)}>
-						{exact ? "Show the explanation" : "Show the full conversation"}
-					</button>
+		<aside className={styles.account} lang="en" dir="ltr" aria-label="What happens on the page">
+			<Hair strands={strands} calendar={calendar} facts={facts} booking={booking} />
+			<div className={styles.words} aria-live="polite" inert={exact}>
+				{caption ? null : <Invitation language={language} onTake={write} />}
+				{read ? (
+					<Cuts offer={read} beats={beats} all={strands.length} facts={facts} language={language} />
 				) : null}
+				{caption?.heading ? <h2>{caption.heading}</h2> : null}
+				{caption && example ? <p className={styles.quiet}>{example.means}</p> : null}
+				{caption?.text ? <p>{caption.text}</p> : null}
+				<footer style={{ "--at": `${endOf(beats, strands.length)}ms` } as CSSProperties}>
+					{caption?.turn ? <p className={read ? styles.turn : undefined}>{caption.turn}</p> : null}
+					<div className={styles.label}>
+						<p>Prototype with an invented shop. No real bookings.</p>
+						{sent.turns.length > 0 ? (
+							<button ref={opener} type="button" onClick={() => setAsSent(true)}>
+								Show the full conversation
+							</button>
+						) : null}
+					</div>
+				</footer>
 			</div>
-			{exact ? <Exchange sent={sent} /> : null}
-			{exact ? null : sentence || offer ? (
-				<Step told={aboutTheAi(booking, account)}>
-					{sentence ? (
-						<Glossed
-							sentence={sentence}
-							words={reading?.words ?? null}
-							search={reading?.offer.search ?? null}
-							facts={facts}
-							language={language}
-						/>
-					) : null}
-					{example && !reading ? <p className={styles.meaning}>{example.means}</p> : null}
-				</Step>
-			) : mine ? null : (
-				<Invitation language={language} onTake={write} />
-			)}
-			{shop && offer && !exact ? (
-				<Step told={shop}>
-					<DayLine offer={offer} choice={choice} facts={facts} booked={madeWith !== null} />
-				</Step>
+			{exact ? (
+				<div className={styles.exact}>
+					{/* biome-ignore lint/a11y/noAutofocus: the customer opened this, and the button that did it is covered. */}
+					<button type="button" autoFocus onClick={close}>
+						Back to the drawing
+					</button>
+					<Exchange sent={sent} />
+				</div>
 			) : null}
-			{you && !exact ? <Step told={you} last /> : null}
 		</aside>
 	);
 }
