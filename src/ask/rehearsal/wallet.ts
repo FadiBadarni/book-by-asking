@@ -21,7 +21,7 @@ const PEOPLE: Phrase[] = [
 		means: "two",
 	},
 	{ words: /أنا وابني|אני והבן(?: שלי)?|me and my (?:son|boy)/iu, means: "one" },
-	{ words: /(?:أنا )?والأولاد|והילדים|(?:and )?the kids/iu, means: "how many" },
+	{ words: /(?:أنا )?والأولاد|(?:אני )?והילדים|(?:me and )?the kids/iu, means: "how many" },
 ];
 /** The number of days ahead, or the English weekday. */
 const DAYS: Phrase[] = [
@@ -98,9 +98,9 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 			}
 			return { content: NOTHING_TO_ADD, toolCalls: undefined };
 		}
-		const children = /ولدين|اثنين|שניים/u.exec(text)?.[0];
 		const people = match(PEOPLE, said);
-		const who = people?.means === "how many" && children ? { said: people.said, means: "two" } : people;
+		const number = people?.means === "how many" ? /ولدين|اثنين|שניים|two/iu.exec(text)?.[0] : undefined;
+		const who = people && number ? { ...people, means: "two" } : people;
 		if (who?.means === "how many") return { content: ASKS_BACK, toolCalls: undefined };
 		const day = match(DAYS, said);
 		const time = match(HOURS, said);
@@ -109,7 +109,7 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 			...(day ? { days: [dayMeant(day.means)] } : {}),
 			...time?.means,
 			heard: {
-				...(who ? { service: [who.said] } : {}),
+				...(who ? { service: number ? [who.said, number] : [who.said] } : {}),
 				...(day ? { day: [day.said] } : {}),
 				...(time ? { time: [time.said] } : {}),
 			},
