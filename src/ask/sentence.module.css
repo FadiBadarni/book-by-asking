@@ -1,0 +1,29 @@
+/* It lies over the lines its words will settle into, and under the foot, which comes up over the rest. */
+.sentence {
+	position: absolute;
+	inset: calc(62 * var(--u)) var(--edge) auto;
+	z-index: 1;
+	font-size: calc(32 * var(--u));
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.sentence span {
+	display: inline-block;
+	transform-origin: 100% 100%;
+	will-change: transform;
+}
+
+.sentence[data-swept="true"] {
+	animation: sink 300ms cubic-bezier(0.4, 0, 0.8, 0.6) both;
+}
+
+.sentence[data-swept="true"] [data-kept="true"] {
+	visibility: hidden;
+}
+
+@keyframes sink {
+	to {
+		transform: translateY(calc(110 * var(--u)));
+	}
+}
