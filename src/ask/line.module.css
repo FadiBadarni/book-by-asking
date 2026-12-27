@@ -65,6 +65,7 @@
 
 .under > span {
 	color: var(--quiet);
+	text-wrap: balance;
 }
 
 .under > strong {
