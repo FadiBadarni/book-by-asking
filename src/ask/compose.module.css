@@ -1,0 +1,53 @@
+.compose {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+/* As large as the width allows, and small enough to leave the field its place above a keyboard. */
+.when {
+	margin-block-start: calc(12 * var(--u));
+	font-size: min(94 * var(--l), 136 * var(--u));
+	line-height: 1;
+}
+
+.asks {
+	margin-block-start: calc(16 * var(--u));
+	font-size: min(68 * var(--l), 100 * var(--u));
+}
+
+.reply {
+	margin-block-start: calc(24 * var(--u));
+	overflow-y: auto;
+	font-size: calc(32 * var(--u));
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.field {
+	flex: none;
+	inline-size: 100%;
+	max-block-size: calc(225 * var(--u));
+	margin-block: auto calc(14 * var(--u));
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	caret-color: var(--hair);
+	font-size: calc(32 * var(--u));
+	font-weight: 700;
+	line-height: 1.4;
+	outline: none;
+	resize: none;
+	field-sizing: content;
+}
+
+.field::placeholder {
+	color: #817e78;
+	opacity: 1;
+}
+
+.compose footer {
+	margin-block-start: 0;
+}

@@ -1,0 +1,47 @@
+/*
+ * Two units, both read off the screen. --u sizes what is read: a share of a 390 by 700 phone. --l
+ * sizes the lettering, which may grow further where the screen is wide.
+ */
+.stage {
+	--u: min(100cqi / 390, 100cqb / 700);
+	--l: min(100cqi / 390, 100cqb / 430);
+	--edge: calc(24 * var(--u));
+	--quiet: var(--ash);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	block-size: 100cqb;
+	padding: calc(18 * var(--u)) var(--edge) 0;
+	overflow: clip;
+	background: var(--chalk);
+	color: var(--hair);
+}
+
+/* Blue is what belongs to the customer. */
+.stage[data-phase="booked"] {
+	--quiet: var(--on-blue);
+	background: var(--blue);
+	color: var(--chalk);
+}
+
+.head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	font-size: calc(17 * var(--u));
+	line-height: 1.4;
+}
+
+.head p {
+	font-weight: 600;
+}
+
+.head button {
+	text-decoration: underline 1px;
+	text-underline-offset: 0.3em;
+}
+
+.looking {
+	margin-block: auto calc(24 * var(--u));
+	font-size: calc(31 * var(--u));
+}

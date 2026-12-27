@@ -1,0 +1,27 @@
+.board {
+	--stretch: 0;
+	display: grid;
+	gap: calc(14 * var(--u));
+	margin-block-start: calc(20 * var(--u));
+}
+
+.cancel {
+	display: grid;
+	gap: calc(8 * var(--u));
+	margin-block: auto calc(26 * var(--u) + env(safe-area-inset-bottom));
+	font-size: calc(18 * var(--u));
+	line-height: 1.5;
+}
+
+.cancel p {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(8 * var(--u)) calc(22 * var(--u));
+}
+
+.cancel button {
+	padding-block: calc(8 * var(--u));
+	font-weight: 600;
+	text-decoration: underline 1px;
+	text-underline-offset: 0.3em;
+}
