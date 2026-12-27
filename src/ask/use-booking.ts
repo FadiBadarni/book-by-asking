@@ -88,6 +88,7 @@ export function useBooking(facts: ShopFacts, now: ShopNow, session: Session) {
 	}, [tools]);
 
 	useEffect(() => {
+		tools.prepare();
 		tools.customerChanged();
 		if (session.token) {
 			readMine().catch(() => setTrouble("offline"));
