@@ -59,6 +59,8 @@ export function useBooking(facts: ShopFacts, now: ShopNow, session: Session) {
 	/** The customer said yes to a booking and is signing in for it. */
 	const [waiting, setWaiting] = useState(false);
 
+	/** What the model was told before the sentence, as the conversation started. */
+	const [instructions, setInstructions] = useState("");
 	const system = useMemo(
 		() => instructionsFor({ facts, now, standing, booking: mine }),
 		[facts, now, standing, mine],
@@ -147,8 +149,10 @@ export function useBooking(facts: ShopFacts, now: ShopNow, session: Session) {
 		setChosen(null);
 		setTrouble(null);
 		// The model hears its instructions as a conversation starts, and the clock and the customer's standing move on.
-		if (before.length === 0) chat.reset();
-		else if (reply?.failed) chat.dropFailedTurn();
+		if (before.length === 0) {
+			chat.reset();
+			setInstructions(system);
+		} else if (reply?.failed) chat.dropFailedTurn();
 		void chat.send(words);
 	};
 
@@ -242,6 +246,8 @@ export function useBooking(facts: ShopFacts, now: ShopNow, session: Session) {
 
 	return {
 		answering: chat.answering,
+		/** The whole exchange with the model, as it went. */
+		sent: { instructions, turns: chat.turns },
 		sentence,
 		reply,
 		remark,
