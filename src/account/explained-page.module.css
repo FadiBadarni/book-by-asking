@@ -1,0 +1,33 @@
+.pair {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	block-size: 100cqb;
+}
+
+/* A phone has no room for the account, but everybody is told what they are looking at. */
+.label {
+	order: -1;
+	padding: 6px 24px;
+	background: #e6e7e4;
+	color: var(--ash);
+	font-family: var(--font-miriam), sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+/* The page measures itself against this box as it does against a phone. */
+.page {
+	container-type: size;
+	block-size: 100%;
+}
+
+@container (min-width: 900px) and (aspect-ratio > 1) {
+	.label {
+		display: none;
+	}
+
+	.pair {
+		grid-template-rows: minmax(0, 1fr);
+		grid-template-columns: clamp(390px, 52cqb, 620px) minmax(0, 1fr);
+	}
+}

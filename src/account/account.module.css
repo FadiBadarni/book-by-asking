@@ -1,0 +1,84 @@
+.account {
+	--u: clamp(0.82px, 100cqb / 820, 1.25px);
+	--ground: #e6e7e4;
+	display: none;
+	padding: calc(18 * var(--u)) calc(64 * var(--u)) calc(20 * var(--u));
+	overflow: hidden auto;
+	background: var(--ground);
+	color: var(--hair);
+	font-family: var(--font-miriam), var(--font-firjar), sans-serif;
+	font-size: calc(18 * var(--u));
+	line-height: 1.5;
+}
+
+@container (min-width: 900px) and (aspect-ratio > 1) {
+	.account {
+		display: flex;
+		flex-direction: column;
+	}
+}
+
+.label {
+	color: var(--ash);
+	font-size: calc(15 * var(--u));
+}
+
+.account h2 {
+	font-size: calc(26 * var(--u));
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.step {
+	display: grid;
+	gap: calc(10 * var(--u));
+	max-inline-size: calc(760 * var(--u));
+	margin-block-start: calc(30 * var(--u));
+}
+
+.step > p:last-child {
+	text-wrap: pretty;
+}
+
+/* Who decides stands level with the bar that does it. */
+.step[data-last="true"] {
+	margin-block-start: auto;
+	padding-block-start: calc(20 * var(--u));
+}
+
+.invitation {
+	display: grid;
+	gap: calc(18 * var(--u));
+	max-inline-size: calc(660 * var(--u));
+	margin-block: auto;
+}
+
+.invitation h2 {
+	font-size: calc(44 * var(--u));
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.invitation ul {
+	display: grid;
+	gap: calc(18 * var(--u));
+	padding: 0;
+	list-style: none;
+}
+
+.invitation li {
+	display: grid;
+	justify-items: start;
+}
+
+.invitation button {
+	font-size: calc(25 * var(--u));
+	font-weight: 700;
+	line-height: 1.4;
+	text-decoration: underline 1px;
+	text-underline-offset: 0.3em;
+}
+
+.invitation li span {
+	color: var(--ash);
+}
