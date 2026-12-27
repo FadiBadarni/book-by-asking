@@ -1,0 +1,19 @@
+.exchange {
+	display: grid;
+	gap: calc(26 * var(--u));
+	max-inline-size: calc(760 * var(--u));
+	margin-block: calc(30 * var(--u));
+}
+
+.exchange h2 {
+	font-size: calc(19 * var(--u));
+}
+
+.exchange pre {
+	margin-block-start: calc(4 * var(--u));
+	font: inherit;
+	font-size: calc(16 * var(--u));
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
