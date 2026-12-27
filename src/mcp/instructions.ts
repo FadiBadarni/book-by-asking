@@ -42,7 +42,7 @@ function hours(open: readonly OpenPeriod[]): string {
 function theirBooking(booking: BookingLine | null): string {
 	if (!booking) return "They have no upcoming booking.";
 	const names = booking.services.map(({ name }) => name).join(" + ");
-	return `They already have one upcoming booking: ${names}, ${booking.day} at ${booking.time}. The page shows it with a button to cancel. One customer holds one booking at a time.`;
+	return `They already have one upcoming booking: ${names}, ${booking.day} at ${booking.time}. The page shows it with a button to cancel.`;
 }
 
 /**
@@ -57,7 +57,7 @@ NOW, on the shop's clock (${facts.timeZone}): ${now.weekday} ${now.day}, ${now.t
 OPEN: ${hours(facts.open)}.
 SERVICES (id | name | shekels):
 ${services}
-RULES: bookings run from today through ${facts.windowDays - 1} days ahead, at least ${facts.noticeMinutes} minutes from now, and hold up to ${facts.maxServices} services. A booking can be cancelled until ${facts.cancelMinutes} minutes before it. Payment is at the shop.
+RULES: bookings run from today through ${facts.windowDays - 1} days ahead, at least ${facts.noticeMinutes} minutes from now, and hold up to ${facts.maxServices} services. One customer holds one booking at a time, so never offer a second one: what does not fit in one booking they arrange with the shop. A booking can be cancelled until ${facts.cancelMinutes} minutes before it. Payment is at the shop.
 THIS CUSTOMER: ${STANDING[standing]} ${theirBooking(booking)}
 
 HOW TO WORK
