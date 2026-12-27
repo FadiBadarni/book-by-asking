@@ -1,6 +1,7 @@
 import type { ChatEvent, WalletProvider } from "@tensorpass/aiconnect";
 import type { Hours } from "../../mcp/hours.ts";
 import { NOTHING_TO_ADD } from "../../mcp/instructions.ts";
+import { readAnswer } from "../shop-tools.ts";
 
 type Asked = {
 	messages: { role: string; content: unknown }[];
@@ -42,6 +43,8 @@ const HOURS: Phrase<Hours>[] = [
 
 const ASKS_BACK = "كم ولد بدو يحلق؟";
 
+const ASKED_TO_BOOK = /احجزلي|תזמין לי|book me/iu;
+
 function match<Meaning>(phrases: readonly Phrase<Meaning>[], sentence: string) {
 	for (const { words, means } of phrases) {
 		const said = words.exec(sentence)?.[0];
@@ -73,14 +76,28 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 		return days.find((day) => nameOf(day) === means);
 	}
 
-	function answer({ messages }: Asked) {
+	const calls = (name: string, args: object) => ({
+		content: "",
+		toolCalls: [{ id: crypto.randomUUID(), name, arguments: args }],
+	});
+
+	function answer({ messages, tools }: Asked) {
 		const last = messages.at(-1);
 		const text = String(last?.content ?? "");
 		const said = messages
 			.filter(({ role }) => role === "user")
 			.map(({ content }) => String(content))
 			.join(" ");
-		if (last?.role === "tool") return { content: NOTHING_TO_ADD, toolCalls: undefined };
+		if (last?.role === "tool") {
+			// The kit hands a tool's answer over between two marks of its own.
+			const found = readAnswer(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+			const mayBook = ASKED_TO_BOOK.test(said) && tools?.some(({ name }) => name === "book_time");
+			if (mayBook && found?.kind === "times" && found.best) {
+				const { day, time } = found.best;
+				return calls("book_time", { services: found.services.map(({ id }) => id), day, time });
+			}
+			return { content: NOTHING_TO_ADD, toolCalls: undefined };
+		}
 		const children = /ولدين|اثنين|שניים/u.exec(text)?.[0];
 		const people = match(PEOPLE, said);
 		const who = people?.means === "how many" && children ? { said: people.said, means: "two" } : people;
@@ -97,7 +114,7 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 				...(time ? { time: [time.said] } : {}),
 			},
 		};
-		return { content: "", toolCalls: [{ id: crypto.randomUUID(), name: "find_times", arguments: args }] };
+		return calls("find_times", args);
 	}
 
 	return {
