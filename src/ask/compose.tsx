@@ -87,7 +87,7 @@ export function Compose({ copy, reply, draft, onDraft, onSend, trouble }: Props)
 				note={
 					trouble ?? (
 						<>
-							{copy.reader(account)}{" "}
+							{reply && !reply.failed ? copy.answered(account) : copy.reader(account)}{" "}
 							<button type="button" onClick={openPicker}>
 								{account ? copy.changeMine : copy.useMine}
 							</button>

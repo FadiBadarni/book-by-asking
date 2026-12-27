@@ -1,6 +1,5 @@
-import type { Hours } from "../mcp/hours.ts";
+import { type Hours, onlyHour } from "../mcp/hours.ts";
 import type { DayProblem } from "../mcp/results.ts";
-import { minutesOf } from "../shop/dates.ts";
 import type { ClockTime, LocalDay, Refusal } from "../shop/types.ts";
 import type { Language } from "./language.ts";
 
@@ -14,13 +13,17 @@ export interface Copy {
 	looking: string;
 	/** Who reads the sentence: the visitor's own AI account by its name, or a free one. */
 	reader: (account: string | null) => string;
+	/** Who gave the answer that stands in place of the page's question. */
+	answered: (account: string | null) => string;
+	/** Before a sentence of the AI's own, so that nobody takes it for the shop's word. */
+	adds: (account: string | null) => string;
 	useMine: string;
 	changeMine: string;
 	choose: string;
 	rewrite: string;
 	/** What the time's line says when the customer said nothing about it. */
 	at: string;
-	/** Why this time is put forward, as the shop understood the hours asked for. */
+	/** Why this time is put forward, which also tells how the hours asked for were understood. */
 	best: (hours: Hours) => string;
 	/** That no time fits those hours. */
 	none: (hours: Hours) => string;
@@ -56,37 +59,24 @@ export interface Copy {
 	weekdays: readonly string[];
 }
 
-/** How each language says the hours of a search. */
-interface HoursIn {
+/** One thing said about the hours of a search, whichever way they were asked for. */
+interface AboutHours {
 	near: (time: ClockTime) => string;
-	exactly: (time: ClockTime) => string;
+	/** Left out where the hour speaks for itself. */
+	exactly?: (time: ClockTime) => string;
 	between: (from: ClockTime, to: ClockTime) => string;
 	from: (time: ClockTime) => string;
 	before: (time: ClockTime) => string;
+	any: string;
 }
 
-function inWords({ from, to, near }: Hours, words: HoursIn): string | null {
+const about = (words: AboutHours) => (hours: Hours) => {
+	const only = onlyHour(hours);
+	if (only && words.exactly) return words.exactly(only);
+	const { from, to, near } = hours;
 	if (near) return words.near(near);
-	// "Exactly at five" is searched as the one minute it names.
-	if (from && to)
-		return minutesOf(to) - minutesOf(from) === 1 ? words.exactly(from) : words.between(from, to);
-	return from ? words.from(from) : to ? words.before(to) : null;
-}
-
-const HOURS_AR: HoursIn = {
-	near: (time) => `قريب من ${time}`,
-	exactly: (time) => `الساعة ${time} بالضبط`,
-	between: (from, to) => `بين ${from} و${to}`,
-	from: (time) => `من ${time} فصاعدًا`,
-	before: (time) => `قبل ${time}`,
-};
-
-const HOURS_HE: HoursIn = {
-	near: (time) => `קרוב ל־${time}`,
-	exactly: (time) => `ב־${time} בדיוק`,
-	between: (from, to) => `בין ${from} ל־${to}`,
-	from: (time) => `מ־${time} והלאה`,
-	before: (time) => `לפני ${time}`,
+	if (from && to) return words.between(from, to);
+	return from ? words.from(from) : to ? words.before(to) : words.any;
 };
 
 const ar: Copy = {
@@ -98,16 +88,29 @@ const ar: Copy = {
 	looking: "نبحث عن موعد",
 	reader: (account) =>
 		account ? `يقرأ ${account} طلبك عبر حسابك.` : "ذكاء اصطناعي يقرأ طلبك. الرجاء عدم كتابة معلومات خاصة.",
+	answered: (account) =>
+		account ? `هذا رد ${account} عبر حسابك.` : "هذا رد من ذكاء اصطناعي. الرجاء عدم كتابة معلومات خاصة.",
+	adds: (account) => `يضيف ${account ?? "الذكاء الاصطناعي"}:`,
 	useMine: "استخدام حسابي في ChatGPT أو غيره",
 	changeMine: "تغيير الحساب",
 	choose: "بدون كتابة",
 	rewrite: "طلب جديد",
 	at: "الساعة",
-	best: (hours) => (hours.near ? `الأقرب إلى ${hours.near}` : (inWords(hours, HOURS_AR) ?? "أقرب موعد متاح")),
-	none: (hours) => {
-		const said = inWords(hours, HOURS_AR);
-		return said ? `لا موعد ${said}.` : "لا مواعيد متاحة.";
-	},
+	best: about({
+		near: (time) => `أقرب موعد إلى ${time}`,
+		between: (from, to) => `أول موعد بين ${from} و${to}`,
+		from: (time) => `أول موعد من الساعة ${time}`,
+		before: (time) => `أول موعد قبل ${time}`,
+		any: "أقرب موعد متاح",
+	}),
+	none: about({
+		near: (time) => `لا يتوفر موعد قريب من ${time}.`,
+		exactly: (time) => `لا يتوفر موعد الساعة ${time}.`,
+		between: (from, to) => `لا يتوفر موعد بين ${from} و${to}.`,
+		from: (time) => `لا يتوفر موعد بعد ${time}.`,
+		before: (time) => `لا يتوفر موعد قبل ${time}.`,
+		any: "لا مواعيد متاحة.",
+	}),
 	nothing: "لا مواعيد متاحة في الأيام القريبة.",
 	otherService: "خدمة أخرى",
 	otherDay: "يوم آخر",
@@ -154,6 +157,12 @@ const ar: Copy = {
 	weekdays: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
 };
 
+const TODAY_HE = "היום";
+const TOMORROW_HE = "מחר";
+
+/** A day inside a Hebrew sentence: "on Tuesday" takes a letter before it, "today" does not. */
+const on = (day: string) => (day === TODAY_HE || day === TOMORROW_HE ? day : `ב${day}`);
+
 const he: Copy = {
 	title: "קובעים תור במשפט",
 	when: ["מתי", "נוח לך?"],
@@ -165,17 +174,29 @@ const he: Copy = {
 		account
 			? `הבקשה נשלחת ל־${account} דרך החשבון שלך.`
 			: "בינה מלאכותית קוראת את הבקשה. בלי פרטים אישיים, בבקשה.",
+	answered: (account) =>
+		account ? `התשובה מ־${account}, דרך החשבון שלך.` : "התשובה מבינה מלאכותית. בלי פרטים אישיים, בבקשה.",
+	adds: (account) => (account ? `תשובת ${account}:` : "תשובת הבינה המלאכותית:"),
 	useMine: "להשתמש בחשבון שלי ב־ChatGPT או באחר",
 	changeMine: "החלפת חשבון",
 	choose: "בלי לכתוב",
 	rewrite: "בקשה חדשה",
 	at: "בשעה",
-	best: (hours) =>
-		hours.near ? `הכי קרוב ל־${hours.near}` : (inWords(hours, HOURS_HE) ?? "התור הפנוי הקרוב"),
-	none: (hours) => {
-		const said = inWords(hours, HOURS_HE);
-		return said ? `אין תור ${said}.` : "אין תורים פנויים.";
-	},
+	best: about({
+		near: (time) => `הכי קרוב ל־${time}`,
+		between: (from, to) => `התור הראשון בין ${from} ל־${to}`,
+		from: (time) => `התור הראשון מ־${time}`,
+		before: (time) => `התור הראשון לפני ${time}`,
+		any: "התור הפנוי הקרוב",
+	}),
+	none: about({
+		near: (time) => `אין תור קרוב ל־${time}.`,
+		exactly: (time) => `אין תור ב־${time}.`,
+		between: (from, to) => `אין תור בין ${from} ל־${to}.`,
+		from: (time) => `אין תור אחרי ${time}.`,
+		before: (time) => `אין תור לפני ${time}.`,
+		any: "אין תורים פנויים.",
+	}),
 	nothing: "אין תורים פנויים בימים הקרובים.",
 	otherService: "שירות אחר",
 	otherDay: "יום אחר",
@@ -184,12 +205,12 @@ const he: Copy = {
 	or: "או",
 	nearest: "התורים הפנויים הקרובים",
 	problem: {
-		closed: (day) => `המספרה סגורה ${day}.`,
-		full: (day) => `אין תורים פנויים ${day}.`,
-		past: (day) => `נגמרו התורים ${day}.`,
-		too_far: (day) => `עוד אי אפשר לקבוע ${day}.`,
+		closed: (day) => `המספרה סגורה ${on(day)}.`,
+		full: (day) => `אין תורים פנויים ${on(day)}.`,
+		past: (day) => `נגמרו התורים ${on(day)}.`,
+		too_far: (day) => `עוד אי אפשר לקבוע ${on(day)}.`,
 	},
-	book: (day, time) => `לקבוע ${day} ב־${time}`,
+	book: (day, time) => `לקבוע ${on(day)} ב־${time}`,
 	booking: "קובעים לך",
 	signIn: "נבקש להתחבר לפני הקביעה.",
 	rule: "מי שלא מגיע שלוש פעמים בלי לבטל, לא יוכל לקבוע תורים.",
@@ -217,9 +238,9 @@ const he: Copy = {
 	},
 	offline: "אין חיבור. נסו שוב.",
 	unsure: "החיבור נותק לפני שקיבלנו תשובה. פתחו את הדף מחדש כדי לראות אם התור נקבע.",
-	today: "היום",
-	tomorrow: "מחר",
-	weekdays: ["ביום ראשון", "ביום שני", "ביום שלישי", "ביום רביעי", "ביום חמישי", "ביום שישי", "בשבת"],
+	today: TODAY_HE,
+	tomorrow: TOMORROW_HE,
+	weekdays: ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"],
 };
 
 export const COPY: Record<Language, Copy> = { ar, he };
@@ -228,6 +249,13 @@ const dayNumber = (day: LocalDay) => Date.parse(`${day}T00:00:00Z`) / 86_400_000
 
 export function weekdayIn(day: LocalDay, { weekdays }: Copy): string {
 	return weekdays[new Date(`${day}T00:00:00Z`).getUTCDay()] ?? day;
+}
+
+/** The weekday to stand under words about a day, or null when those words name it already. */
+export function weekdayUnder(words: string, day: LocalDay, copy: Copy): string | null {
+	const weekday = weekdayIn(day, copy);
+	// «يوم الثلاثاء» and "ביום שלישי" name it as well: the last word of the name is the one that counts.
+	return words.includes(weekday.split(" ").at(-1) ?? weekday) ? null : weekday;
 }
 
 /** Today and tomorrow by those names, any other day by its weekday. */

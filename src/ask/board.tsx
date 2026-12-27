@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { onlyHour } from "../mcp/hours.ts";
 import type { DayTimes } from "../mcp/results.ts";
 import { minutesOf } from "../shop/dates.ts";
 import type { ClockTime, LocalDay, ShopFacts } from "../shop/types.ts";
 import styles from "./board.module.css";
 import { DayChoices, Nearest, ServiceChoices, TimeChoices } from "./choices.tsx";
-import { COPY, dayName, problemText, shortDate, weekdayIn } from "./copy.ts";
+import { COPY, dayName, problemText, shortDate, weekdayUnder } from "./copy.ts";
 import type { Part } from "./heard.ts";
 import { type Language, namesOf } from "./language.ts";
 import { Line, Price, TimeLine } from "./line.tsx";
@@ -47,7 +48,8 @@ export function Board({ facts, today, language, offer, booking, settled, open, o
 	const others = choice ? closest(times, choice.time) : [];
 
 	/** Why this time, unless it is the very one they named or one they picked themselves. */
-	const why = sameTime(choice, found.best) && choice?.time !== search.near ? copy.best(search) : null;
+	const named = search.near ?? onlyHour(search);
+	const why = sameTime(choice, found.best) && choice?.time !== named ? copy.best(search) : null;
 	const missing = taken ? copy.refused.slot_unavailable : choice || problem ? null : copy.none(search);
 
 	/** Opens a list with the days that have a time for these services, or with the whole of one day. */
@@ -102,7 +104,7 @@ export function Board({ facts, today, language, offer, booking, settled, open, o
 					part="day"
 					label={dayLabel}
 					value={shownDay && !problem ? shortDate(shownDay) : null}
-					under={shownDay && dayLabel !== weekdayIn(shownDay, copy) ? weekdayIn(shownDay, copy) : null}
+					under={shownDay ? weekdayUnder(dayLabel, shownDay, copy) : null}
 					missing={problem ? problemText(problem, today, copy) : null}
 					action={open ? undefined : { text: copy.otherDay, onTap: openWith("day") }}
 				/>

@@ -34,7 +34,8 @@ function troubleText(trouble: Trouble | null, copy: Copy): string | null {
 
 export function Stage({ facts, now, language, session }: Props) {
 	const copy = COPY[language];
-	const { openPicker } = useAiConnect();
+	const { state, openPicker } = useAiConnect();
+	const account = state.status === "connected" ? state.providerName : null;
 	const booking = useBooking(facts, now, session);
 	const { offer, choice, mine, reading, reply, sentence } = booking;
 	// A time somebody else took says so on its own line.
@@ -151,8 +152,8 @@ export function Stage({ facts, now, language, session }: Props) {
 				/>
 			) : null}
 			{phase === "offered" && booking.remark && !open ? (
-				<p className={styles.remark} dir="auto">
-					{booking.remark}
+				<p className={styles.remark}>
+					<span>{copy.adds(account)}</span> <bdi>{booking.remark}</bdi>
 				</p>
 			) : null}
 			{bookable || (phase === "offered" && (trouble || barred)) ? (

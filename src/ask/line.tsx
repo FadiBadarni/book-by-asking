@@ -39,16 +39,17 @@ export function Line({ part, label, value, under, missing, action }: LineProps) 
 }
 
 /**
- * The words about the hour, and under the end they reach, the time: the largest figures on the page.
- * They move with the stroke, so when the words are cut short the time comes back to them.
+ * The words about the hour, and under the end they reach, the time: the largest figures on the page,
+ * with the reason for it beside them. Both move with the stroke, so when the words are cut short the
+ * time comes back to them.
  */
 export function TimeLine({ label, value, under, missing }: Props) {
 	return (
 		<div className={styles.line} data-part="time" dir="auto">
 			<Stretched text={label} />
 			<p className={styles.under}>
+				{value ? <i className={styles.carry} /> : null}
 				{missing ? <strong>{missing}</strong> : under ? <span>{under}</span> : null}
-				<i className={styles.carry} />
 				{value ? <bdi className={styles.time}>{value}</bdi> : null}
 			</p>
 		</div>

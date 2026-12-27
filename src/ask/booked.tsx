@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { BookingLine } from "../mcp/results.ts";
 import type { LocalDay, ShopFacts } from "../shop/types.ts";
 import styles from "./booked.module.css";
-import { COPY, dayName, shortDate, weekdayIn } from "./copy.ts";
+import { COPY, dayName, shortDate, weekdayUnder } from "./copy.ts";
 import { type Language, namesOf } from "./language.ts";
 import { Line, Price, TimeLine } from "./line.tsx";
 import type { Said } from "./offer.ts";
@@ -26,7 +26,6 @@ export function Booked({ booking, madeWith, facts, today, language, saving, trou
 	const said = madeWith ?? {};
 	const names = namesOf(booking.services, facts, language);
 	const day = said.day ?? dayName(booking.day, today, copy);
-	const weekday = weekdayIn(booking.day, copy);
 	return (
 		<>
 			<section className={styles.board}>
@@ -40,7 +39,7 @@ export function Booked({ booking, madeWith, facts, today, language, saving, trou
 					part="day"
 					label={day}
 					value={shortDate(booking.day)}
-					under={day === weekday ? null : weekday}
+					under={weekdayUnder(day, booking.day, copy)}
 				/>
 				<TimeLine label={madeWith ? copy.done : copy.yours} value={booking.time} />
 			</section>

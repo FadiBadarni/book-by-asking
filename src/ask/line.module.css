@@ -8,10 +8,10 @@
 	unicode-bidi: isolate;
 }
 
-/* It takes up one of the two gaps around it, so with nothing before it the time stands at the edge. */
+/* It takes back the gap after it, so when the stroke is cut short the time stands at the edge. */
 .carry {
 	flex: var(--stretch) 1 0;
-	margin-inline-start: calc(-16 * var(--u));
+	margin-inline-end: calc(-16 * var(--u));
 }
 
 .time {
@@ -48,8 +48,19 @@
 	line-height: 1.5;
 }
 
+/* On a phone the reason starts at the page's edge, on a wide screen it stands right beside the time. */
 .line[data-part="time"] .under {
 	justify-content: start;
+}
+
+.line[data-part="time"] .under > :is(span, strong) {
+	order: -1;
+}
+
+@container (aspect-ratio > 1) {
+	.line[data-part="time"] .under > :is(span, strong) {
+		order: 0;
+	}
 }
 
 .under > span {
