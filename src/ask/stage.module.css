@@ -1,11 +1,12 @@
 /*
  * Two units, both read off the screen. --u sizes what is read: a share of a 390 by 700 phone. --l
- * sizes the lettering, which may grow further where the screen is wide.
+ * sizes the lettering, which may grow further where the screen is wide. There the page keeps to a
+ * column in the middle, narrow enough for a stroke to still belong to its word.
  */
 .stage {
-	--u: min(100cqi / 390, 100cqb / 700);
-	--l: min(100cqi / 390, 100cqb / 430);
-	--edge: calc(24 * var(--u));
+	--u: clamp(0.82px, min(100cqi / 390, 100cqb / 700), 1.25px);
+	--l: min(100cqi / 390, 100cqb / 470);
+	--edge: max(24 * var(--u), (100cqi - 440 * var(--l)) / 2);
 	--quiet: var(--ash);
 	position: relative;
 	display: flex;
@@ -15,6 +16,13 @@
 	overflow: clip;
 	background: var(--chalk);
 	color: var(--hair);
+}
+
+@container (aspect-ratio > 1) {
+	.stage {
+		--u: clamp(0.82px, 100cqb / 820, 1.25px);
+		--l: calc(100cqb / 500);
+	}
 }
 
 /* Blue is what belongs to the customer. */
@@ -27,7 +35,7 @@
 .head {
 	display: flex;
 	align-items: baseline;
-	justify-content: space-between;
+	gap: calc(16 * var(--u));
 	font-size: calc(17 * var(--u));
 	line-height: 1.4;
 }
@@ -37,8 +45,22 @@
 }
 
 .head button {
+	margin-inline-start: auto;
+}
+
+.head a,
+.head button {
+	color: inherit;
 	text-decoration: underline 1px;
 	text-underline-offset: 0.3em;
+}
+
+/* What the customer's AI adds beside the lines, when it has something they cannot show. */
+.remark {
+	flex: none;
+	margin-block-start: calc(10 * var(--u));
+	font-size: calc(19 * var(--u));
+	line-height: 1.5;
 }
 
 .looking {

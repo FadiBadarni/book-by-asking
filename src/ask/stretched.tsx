@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { type Stretch, stretchOf } from "./stretch.ts";
+import { leaderOf, type Stretch, stretchOf } from "./stretch.ts";
 import styles from "./stretched.module.css";
 
 /** Joins a letter to a stroke drawn beside it, where the two are separate boxes. */
@@ -54,12 +54,24 @@ function Drawn({ word }: { word: Stretch }) {
 	);
 }
 
+interface Props {
+	text: string;
+	/** What the line reaches. */
+	children?: ReactNode;
+	/**
+	 * Whether a Hebrew letter is drawn wide to fill the row, as scribes did. It suits the page's own few
+	 * large words. In a customer's sentence a widened letter is hard to read, so a stroke follows the words.
+	 */
+	widens?: boolean;
+}
+
 /**
  * A line of lettering that reaches across its row, up to the value it is given. Words that do not
  * fit beside the last one stand in rows above it. Screen readers get the plain line.
  */
-export function Stretched({ text, children }: { text: string; children?: ReactNode }) {
-	const { lead, word, trail } = stretchOf(text);
+export function Stretched({ text, children, widens = false }: Props) {
+	const stretched = stretchOf(text);
+	const { lead, word, trail } = stretched.word.kind === "wide" && !widens ? leaderOf(text) : stretched;
 	const plain = (each: string, i: number) => (
 		<span key={i} data-w aria-hidden="true">
 			{each}

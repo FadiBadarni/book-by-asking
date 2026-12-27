@@ -50,8 +50,10 @@
 	margin-inline: 0.2em 0;
 }
 
+/* A letter drawn much wider than this is not read as a letter any more. */
 .top,
 .both {
+	max-inline-size: 0.24em;
 	block-size: 0.589em;
 	background: linear-gradient(currentColor, currentColor) top / 100% 0.118em no-repeat;
 }

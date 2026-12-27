@@ -12,6 +12,51 @@
 	line-height: 1;
 }
 
+.when > * {
+	flex: auto;
+}
+
+/* Hebrew has no stroke to draw out, so each line fills its row by its size, as on a printed poster. */
+.when:lang(he) {
+	--first: 1.8em;
+	font-size: min(101 * var(--l), 125 * var(--u));
+}
+
+.when:lang(he) > * {
+	line-height: 0.92;
+}
+
+.when:lang(he) > :first-child {
+	font-size: var(--first);
+}
+
+@container (aspect-ratio > 1) {
+	.when:lang(he) {
+		--first: 1em;
+		display: flex;
+		column-gap: 0.25em;
+		margin-block-start: calc(24 * var(--u));
+		font-size: calc(84 * var(--l));
+	}
+}
+
+/* Above an open keyboard the question stands in one row, so the sentence and the button keep their place. */
+@container (max-height: 520px) {
+	.when,
+	.when:lang(he) {
+		--first: 1em;
+		display: flex;
+		column-gap: 0.25em;
+		margin-block-start: 0;
+		font-size: calc(76 * var(--l));
+	}
+
+	.when:lang(he) {
+		margin-block-start: calc(16 * var(--u));
+		font-size: calc(64 * var(--l));
+	}
+}
+
 .asks {
 	margin-block-start: calc(16 * var(--u));
 	font-size: min(68 * var(--l), 100 * var(--u));
@@ -25,13 +70,16 @@
 	line-height: 1.4;
 }
 
+/* It gives way before the button does. */
 .field {
-	flex: none;
+	flex: 0 1 auto;
 	inline-size: 100%;
+	min-block-size: 1.6em;
 	max-block-size: calc(225 * var(--u));
 	margin-block: auto calc(14 * var(--u));
-	padding: 0;
-	border: 0;
+	padding: 0 0 calc(6 * var(--u));
+	border: solid;
+	border-width: 0 0 1px;
 	border-radius: 0;
 	background: none;
 	caret-color: var(--hair);
@@ -41,6 +89,10 @@
 	outline: none;
 	resize: none;
 	field-sizing: content;
+}
+
+.field[data-long="true"] {
+	font-size: calc(23 * var(--u));
 }
 
 .field::placeholder {

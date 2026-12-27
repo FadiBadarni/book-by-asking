@@ -55,12 +55,20 @@ function stretchIn(word: string): Stretch | null {
 	return { kind: "wide", before: word.slice(0, wide), letter: word[wide] ?? "", after: word.slice(wide + 1) };
 }
 
+const wordsOf = (line: string) => line.split(/\s+/u).filter(Boolean);
+
+/** A line whose stroke follows its last word, as on a printed price list. */
+export function leaderOf(line: string): StretchedLine {
+	const words = wordsOf(line);
+	return { lead: words.slice(0, -1), word: { kind: "after", before: words.at(-1) ?? "" }, trail: [] };
+}
+
 /** Where a line stretches: inside its last word that has a letter able to carry it. */
 export function stretchOf(line: string): StretchedLine {
-	const words = line.split(/\s+/u).filter(Boolean);
+	const words = wordsOf(line);
 	for (let i = words.length - 1; i >= 0; i--) {
 		const word = stretchIn(words[i] ?? "");
 		if (word) return { lead: words.slice(0, i), word, trail: words.slice(i + 1) };
 	}
-	return { lead: words.slice(0, -1), word: { kind: "after", before: words.at(-1) ?? "" }, trail: [] };
+	return leaderOf(line);
 }
