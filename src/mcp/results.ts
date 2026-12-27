@@ -28,6 +28,8 @@ export interface FoundTimes {
 	total: number;
 	/** False when nothing fits and `days` holds the nearest times instead. */
 	fits: boolean;
+	/** The time that suits them most, which the page puts forward. Null when nothing fits. */
+	best: { day: LocalDay; weekday: string; time: ClockTime } | null;
 	days: DayTimes[];
 	/** The named days with nothing to offer, and why. */
 	problems: { day: LocalDay; weekday: string; problem: DayProblem }[];

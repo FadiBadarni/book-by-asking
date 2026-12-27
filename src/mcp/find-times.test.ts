@@ -116,3 +116,31 @@ test("a range that ends before it starts and unknown services are refused", asyn
 	await assert.rejects(search({ from: "17:00", to: "17:00" }), { reason: "invalid_input" });
 	await assert.rejects(search({ services: ["perm"] }), { reason: "invalid_input" });
 });
+
+test("one hour named means the closest to it, and the later of two as close", async () => {
+	const at = (taken: ClockTime[]) => search({ days: ["2027-01-05"], near: "17:00" }, { "2027-01-05": taken });
+	const best = async (taken: ClockTime[]) => (await at(taken)).best?.time;
+	assert.equal(await best([]), "17:00");
+	assert.equal(await best(["17:00"]), "17:20");
+	assert.equal(await best(["17:00", "17:20"]), "16:40");
+	assert.deepEqual(shown((await at([])).days), ["05: 16:00 16:20 16:40 17:00 17:20 17:40 18:00 +0"]);
+});
+
+test("a day cut short keeps the times closest to the hour named", async () => {
+	const found = await search({ near: "17:00" });
+	assert.equal(shown(found.days)[0], "03: 16:40 17:00 17:20 17:40 +3");
+	assert.deepEqual(found.best, { day: "2027-01-03", weekday: "Sunday", time: "17:00" });
+});
+
+test("an hour with nothing close to it gives the nearest on both sides, and no best", async () => {
+	const evening = EVERY_STEP.filter((time) => time >= "16:00" && time <= "18:00");
+	const found = await search({ days: ["2027-01-05"], near: "17:00" }, { "2027-01-05": evening });
+	assert.deepEqual([found.fits, found.best], [false, null]);
+	assert.equal(shown(found.days)[0], "05: 15:20 15:40 18:20 18:40 +0");
+});
+
+test("exactly an hour is that minute alone", async () => {
+	const exact = { days: ["2027-01-05"], from: "17:00", to: "17:01" };
+	assert.equal((await search(exact)).best?.time, "17:00");
+	assert.equal((await search(exact, { "2027-01-05": ["17:00"] })).fits, false);
+});

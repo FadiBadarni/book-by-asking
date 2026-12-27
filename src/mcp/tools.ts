@@ -63,6 +63,9 @@ const FindTimesInput = z.object({
 		.describe("The days the customer named. Leave out when they named none, to search every bookable day."),
 	from: Time.optional().describe("Earliest start, HH:MM on a 24 hour clock. Leave out for no limit."),
 	to: Time.optional().describe("Starts before this time, HH:MM. Leave out for no limit."),
+	near: Time.optional().describe(
+		"The one hour they named, HH:MM, when a time close to it will do. Used instead of from and to.",
+	),
 	heard: z
 		.object({ service: Quotes, day: Quotes, time: Quotes })
 		.optional()
@@ -128,11 +131,11 @@ function toolsOf({ shop, caller, now }: ToolServerOptions) {
 			name: "find_times",
 			title: "Find free times",
 			description:
-				"Free start times for the services a customer wants. Limit the days and hours only as far as they did. When `fits` is false nothing matched, and `days` holds the nearest free times instead. `problems` says why a named day has none: closed, full, past or too_far. `more` counts the times of a day that are not shown.",
+				"Free start times for the services a customer wants. Limit the days and hours only as far as they did. `best` is the time that suits them most. When `fits` is false nothing matched, and `days` holds the nearest free times instead. `problems` says why a named day has none: closed, full, past or too_far. `more` counts the times of a day that are not shown.",
 			input: FindTimesInput,
 			annotations: READS,
 			listedFor: everyone,
-			run: ({ services, days, from, to }) => findTimes(shop, { services, days, from, to }, now()),
+			run: ({ heard: _, ...query }) => findTimes(shop, query, now()),
 		}),
 		tool({
 			name: "my_booking",
