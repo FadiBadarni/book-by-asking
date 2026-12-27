@@ -4,7 +4,6 @@ import { createRateLimit } from "./rate-limit.ts";
 import { createToolServer } from "./tools.ts";
 
 const MAX_BODY_BYTES = 16 * 1024;
-const REQUESTS_A_MINUTE = 60;
 
 function refuse(status: number, message: string, headers: Record<string, string> = {}): Response {
 	return Response.json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null }, { status, headers });
@@ -54,11 +53,13 @@ function parse(text: string): unknown {
 export interface EndpointOptions {
 	shop: Shop;
 	now?: () => Date;
+	/** How many requests one address gets. */
+	aMinute?: number;
 }
 
 /** Serves the shop's tools over Streamable HTTP, with nothing kept between two requests. */
-export function createEndpoint({ shop, now = () => new Date() }: EndpointOptions) {
-	const secondsToWait = createRateLimit(REQUESTS_A_MINUTE);
+export function createEndpoint({ shop, now = () => new Date(), aMinute = 60 }: EndpointOptions) {
+	const secondsToWait = createRateLimit(aMinute);
 
 	return async function answer(request: Request): Promise<Response> {
 		if (isForeign(request)) return refuse(403, "Only this site's own pages may call this address");
