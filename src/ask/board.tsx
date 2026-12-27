@@ -4,16 +4,17 @@ import { minutesOf } from "../shop/dates.ts";
 import type { ClockTime, LocalDay, ShopFacts } from "../shop/types.ts";
 import styles from "./board.module.css";
 import { DayChoices, Nearest, ServiceChoices, TimeChoices } from "./choices.tsx";
-import { type Copy, dayName, problemText, shortDate, weekdayIn } from "./copy.ts";
+import { COPY, dayName, problemText, shortDate, weekdayIn } from "./copy.ts";
 import type { Part } from "./heard.ts";
-import { Line, Price } from "./line.tsx";
-import type { Offer } from "./offer.ts";
+import { type Language, namesOf } from "./language.ts";
+import { Line, Price, TimeLine } from "./line.tsx";
+import { type Offer, sameTime } from "./offer.ts";
 import type { BookingState } from "./use-booking.ts";
 
 interface Props {
 	facts: ShopFacts;
 	today: LocalDay;
-	copy: Copy;
+	language: Language;
 	offer: Offer;
 	booking: Pick<BookingState, "choice" | "find" | "choose" | "pick">;
 	/** False until the sentence is cut: the lines hold their place, unstretched and unseen. */
@@ -32,28 +33,29 @@ function closest(times: readonly ClockTime[], chosen: ClockTime): ClockTime[] {
 }
 
 /** What the shop offers, on three lines. Tapping a line opens everything else it could say. */
-export function Board({ facts, today, copy, offer, booking, settled, open, onOpen }: Props) {
-	const { search, found, said } = offer;
+export function Board({ facts, today, language, offer, booking, settled, open, onOpen }: Props) {
+	const copy = COPY[language];
+	const { search, found, said, taken } = offer;
 	const { choice, find, choose, pick } = booking;
 	const [days, setDays] = useState<DayTimes[]>([]);
 
-	const names = found.services.map(({ name }) => name).join(" + ");
-	const shownDay = choice?.day ?? search.days?.[0] ?? null;
+	const names = namesOf(found.services, facts, language);
+	const problem = choice ? undefined : found.problems[0];
+	const shownDay = (choice ?? taken ?? problem)?.day ?? search.days?.[0] ?? null;
 	const dayLabel = said.day ?? (shownDay ? dayName(shownDay, today, copy) : null);
 	const times = found.days.find(({ day }) => day === choice?.day)?.times ?? [];
 	const others = choice ? closest(times, choice.time) : [];
-	const problem = found.problems[0];
 
-	const toggle = (part: Part, load?: () => Promise<boolean>) => async () => {
-		if (open === part) onOpen(null);
-		else if (!load || (await load())) onOpen(part);
-	};
+	/** Why this time, unless it is the very one they named or one they picked themselves. */
+	const why = sameTime(choice, found.best) && choice?.time !== search.near ? copy.best(search) : null;
+	const missing = taken ? copy.refused.slot_unavailable : choice || problem ? null : copy.none(search);
 
-	/** The days with a free time for these services, or the whole of one day. */
-	const load = (wanted?: LocalDay) => async () => {
+	/** Opens a list with the days that have a time for these services, or with the whole of one day. */
+	const openWith = (part: Part, wanted?: LocalDay) => async () => {
 		const free = await find({ services: search.services, ...(wanted && { days: [wanted] }) });
-		if (free) setDays(free.days);
-		return free !== null;
+		if (!free) return;
+		setDays(free.days);
+		onOpen(part);
 	};
 
 	const changeServices = (services: string[]) => {
@@ -82,16 +84,13 @@ export function Board({ facts, today, copy, offer, booking, settled, open, onOpe
 					label={said.service ?? names}
 					value={<Price shekels={found.total} />}
 					under={said.service ? names : null}
-					action={{
-						text: open ? copy.done : copy.otherService,
-						open: open === "service",
-						onTap: toggle("service"),
-					}}
+					action={open ? undefined : { text: copy.otherService, onTap: () => onOpen("service") }}
 				/>
 			) : null}
 			{open === "service" ? (
 				<ServiceChoices
 					services={facts.services}
+					language={language}
 					chosen={search.services}
 					most={facts.maxServices}
 					onChange={changeServices}
@@ -102,38 +101,29 @@ export function Board({ facts, today, copy, offer, booking, settled, open, onOpe
 				<Line
 					part="day"
 					label={dayLabel}
-					value={choice ? shortDate(choice.day) : null}
-					under={
-						problem && !choice
-							? problemText(problem, today, copy)
-							: shownDay && dayLabel !== weekdayIn(shownDay, copy)
-								? weekdayIn(shownDay, copy)
-								: null
-					}
-					action={{
-						text: open ? copy.back : copy.otherDay,
-						open: open === "day",
-						onTap: toggle("day", load()),
-					}}
+					value={shownDay && !problem ? shortDate(shownDay) : null}
+					under={shownDay && dayLabel !== weekdayIn(shownDay, copy) ? weekdayIn(shownDay, copy) : null}
+					missing={problem ? problemText(problem, today, copy) : null}
+					action={open ? undefined : { text: copy.otherDay, onTap: openWith("day") }}
 				/>
 			) : null}
 			{open === "day" ? (
 				<DayChoices days={days} chosen={shownDay} today={today} copy={copy} onPick={changeDay} />
 			) : null}
 
-			{showing("time") && (choice || said.time) ? (
-				<Line
-					part="time"
+			{showing("time") && (choice || missing) ? (
+				<TimeLine
 					label={said.time ?? copy.at}
-					value={choice?.time}
-					action={open ? { text: copy.back, open: true, onTap: () => onOpen(null) } : undefined}
+					value={choice ? choice.time : taken ? <s>{taken.time}</s> : null}
+					under={why}
+					missing={missing}
 				/>
 			) : null}
 			{choice && open === null ? (
 				<div className={styles.others}>
 					{others.length > 0 ? <span>{copy.or}</span> : null}
 					<TimeChoices times={others} onPick={pickTime(choice.day)} />
-					<button type="button" onClick={toggle("time", load(choice.day))}>
+					<button type="button" onClick={openWith("time", choice.day)}>
 						{copy.allTimes}
 					</button>
 				</div>

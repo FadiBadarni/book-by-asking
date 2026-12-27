@@ -5,14 +5,27 @@
 
 .value {
 	flex: none;
-	direction: ltr;
 	unicode-bidi: isolate;
 }
 
-.line[data-part="time"] .value {
-	font-size: calc(74 * var(--l));
+/* It takes up one of the two gaps around it, so with nothing before it the time stands at the edge. */
+.carry {
+	flex: var(--stretch) 1 0;
+	margin-inline-start: calc(-16 * var(--u));
+}
+
+.time {
+	flex: none;
+	font-size: calc(88 * var(--l));
+	font-weight: 700;
 	line-height: 1;
-	letter-spacing: -0.015em;
+	letter-spacing: -0.02em;
+}
+
+/* It was offered and somebody else took it. */
+.time s {
+	color: var(--quiet);
+	text-decoration-thickness: 0.1em;
 }
 
 .shekel {
@@ -26,6 +39,8 @@
 
 .under {
 	display: flex;
+	/* Of a text on two rows, the last one stands level with what is beside it. */
+	align-items: last baseline;
 	justify-content: space-between;
 	gap: calc(16 * var(--u));
 	margin-block-start: calc(-2 * var(--u));
@@ -33,8 +48,17 @@
 	line-height: 1.5;
 }
 
+.line[data-part="time"] .under {
+	justify-content: start;
+}
+
 .under > span {
 	color: var(--quiet);
+}
+
+.under > strong {
+	font-size: calc(19 * var(--u));
+	font-weight: 600;
 }
 
 .under button {

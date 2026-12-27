@@ -1,14 +1,13 @@
 import { McpToolSource, type ToolSource } from "@tensorpass/aiconnect";
+import type { Hours } from "../mcp/hours.ts";
 import type { ToolAnswer } from "../mcp/results.ts";
-import type { ClockTime, LocalDay } from "../shop/types.ts";
+import type { LocalDay } from "../shop/types.ts";
 import type { Heard } from "./heard.ts";
 
 /** What a search asks for. The model fills it from a sentence, the page from a tap. */
-export interface Search {
+export interface Search extends Hours {
 	services: string[];
 	days?: LocalDay[];
-	from?: ClockTime;
-	to?: ClockTime;
 }
 
 /**

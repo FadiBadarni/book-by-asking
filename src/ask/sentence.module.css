@@ -8,6 +8,10 @@
 	line-height: 1.4;
 }
 
+.sentence[data-long="true"] {
+	font-size: calc(23 * var(--u));
+}
+
 .sentence span {
 	display: inline-block;
 	transform-origin: 100% 100%;

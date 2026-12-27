@@ -55,6 +55,11 @@
 	padding-block-start: calc(6 * var(--u));
 }
 
+.nothing {
+	font-size: calc(19 * var(--u));
+	line-height: 1.5;
+}
+
 .nearest h2 {
 	color: var(--quiet);
 	font-size: calc(17 * var(--u));

@@ -1,14 +1,15 @@
 import { useAiConnect } from "@tensorpass/aiconnect-react";
-import { type FormEvent, type KeyboardEvent, useEffect, useRef } from "react";
+import { type FormEvent, type KeyboardEvent, useEffect, useEffectEvent, useRef } from "react";
 import styles from "./compose.module.css";
 import type { Copy } from "./copy.ts";
 import { Foot } from "./foot.tsx";
+import { LONG } from "./sentence.tsx";
 import { Stretched } from "./stretched.tsx";
 
 interface Props {
 	copy: Copy;
-	/** What the customer's AI said back, in place of the page's question. */
-	reply: string | null;
+	/** What came back in place of an answer: the AI's own words, or why it could not speak. */
+	reply: { text: string; failed: boolean } | null;
 	draft: string;
 	onDraft: (draft: string) => void;
 	onSend: () => void;
@@ -25,9 +26,15 @@ export function Compose({ copy, reply, draft, onDraft, onSend, trouble }: Props)
 	const field = useRef<HTMLTextAreaElement>(null);
 	const account = state.status === "connected" ? state.providerName : null;
 
-	useEffect(() => {
-		field.current?.focus({ preventScroll: true });
-	}, []);
+	const onShown = useEffectEvent(() => {
+		if (!field.current) return;
+		const { value } = field.current;
+		// On a slow phone words can be typed before the page listens to them.
+		if (value !== draft) onDraft(value);
+		field.current.focus({ preventScroll: true });
+		field.current.setSelectionRange(value.length, value.length);
+	});
+	useEffect(() => onShown(), []);
 
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
@@ -45,17 +52,18 @@ export function Compose({ copy, reply, draft, onDraft, onSend, trouble }: Props)
 		<form className={styles.compose} onSubmit={submit}>
 			{reply ? (
 				<h1
-					className={reply.length > SHORT ? styles.reply : styles.asks}
+					className={reply.text.length > SHORT ? styles.reply : styles.asks}
 					data-moves="question"
-					dir="auto"
+					// A failure is told in the page's language, though it may start with the account's Latin name.
+					dir={reply.failed ? undefined : "auto"}
 					role="status"
 				>
-					{reply.length > SHORT ? reply : <Stretched text={reply} />}
+					{reply.text.length > SHORT ? reply.text : <Stretched text={reply.text} />}
 				</h1>
 			) : (
 				<h1 className={styles.when} data-moves="question">
 					{copy.when.map((word) => (
-						<Stretched key={word} text={word} />
+						<Stretched key={word} text={word} widens />
 					))}
 				</h1>
 			)}
@@ -63,6 +71,7 @@ export function Compose({ copy, reply, draft, onDraft, onSend, trouble }: Props)
 				ref={field}
 				className={styles.field}
 				data-moves="sentence"
+				data-long={draft.length > LONG}
 				aria-label={copy.field}
 				placeholder={reply ? undefined : copy.example}
 				value={draft}

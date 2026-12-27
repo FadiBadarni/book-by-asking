@@ -1,5 +1,6 @@
 import type { ChatTurn, ToolActivity } from "@tensorpass/aiconnect-react";
-import type { FoundTimes } from "../mcp/results.ts";
+import { fitsHours } from "../mcp/hours.ts";
+import type { DayTimes, FoundTimes } from "../mcp/results.ts";
 import type { ClockTime, LocalDay } from "../shop/types.ts";
 import { cut, keptFor, type Part, type Word } from "./heard.ts";
 import { readAnswer, readSearch, type Search } from "./shop-tools.ts";
@@ -18,6 +19,8 @@ export interface Offer {
 	found: FoundTimes;
 	said: Said;
 	choice: Choice | null;
+	/** The time somebody else took while the customer was deciding. */
+	taken?: Choice;
 }
 
 export interface Reading {
@@ -26,24 +29,31 @@ export interface Reading {
 	offer: Offer;
 }
 
-/** The first time that fits. Nearest times that do not fit are never picked for the customer. */
-export function firstChoice(found: FoundTimes): Choice | null {
-	const day = found.fits ? found.days[0] : undefined;
-	const time = day?.times[0];
-	return day && time ? { day: day.day, time } : null;
+export const sameTime = (a: Choice | null, b: Choice | null) => a?.day === b?.day && a?.time === b?.time;
+
+/** An offer as the search left it: its best time is chosen, and nothing is when nothing fits. */
+export function offerOf(search: Search, found: FoundTimes, said: Said): Offer {
+	const { best } = found;
+	return { search, found, said, choice: best && { day: best.day, time: best.time } };
+}
+
+/** The offer once somebody else took the chosen time, with the nearest ones in its place. */
+export function without(offer: Offer, taken: Choice, nearest: DayTimes[]): Offer {
+	return { ...offer, taken, choice: null, found: { ...offer.found, fits: false, best: null, days: nearest } };
 }
 
 /** The offer once the customer picked a time, without the words of theirs it no longer keeps to. */
 export function picked(offer: Offer, choice: Choice): Offer {
-	const { days, from = "00:00", to = "24:00" } = offer.search;
+	const { days } = offer.search;
 	const { service, day, time } = offer.said;
 	return {
 		...offer,
 		choice,
+		taken: undefined,
 		said: {
 			...(service && { service }),
 			...(day && days?.includes(choice.day) && { day }),
-			...(time && from <= choice.time && choice.time < to && { time }),
+			...(time && fitsHours(offer.search, choice.time) && { time }),
 		},
 	};
 }
@@ -64,7 +74,7 @@ export function readingOf(turn: ChatTurn, sentence: string): Reading | null {
 		const mine = words && keptFor(words, part);
 		if (mine) said[part] = mine;
 	}
-	return { words, offer: { search, found, said, choice: firstChoice(found) } };
+	return { words, offer: offerOf(search, found, said) };
 }
 
 /** The booking the model asked for, while it waits for the customer's yes. */
@@ -74,6 +84,12 @@ export function askedToBook(turn: ChatTurn): { choice: Choice; decide: (yes: boo
 	if (!activity || !decide || activity.approval?.status !== "pending") return null;
 	const { day, time } = activity.call.arguments as unknown as Choice;
 	return { choice: { day, time }, decide: (yes) => decide(yes ? "approve" : "decline") };
+}
+
+/** Whether the booking the model asked for has the customer's yes and is on its way to the shop. */
+export function isBooking(turn: ChatTurn): boolean {
+	const activity = lastCall(turn, "book_time");
+	return activity?.result === null && activity.approval?.status !== "pending";
 }
 
 /** How the booking the model asked for ended, if it asked for one. */

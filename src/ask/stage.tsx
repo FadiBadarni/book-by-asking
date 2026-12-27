@@ -10,7 +10,7 @@ import { Compose } from "./compose.tsx";
 import { COPY, type Copy, dayName } from "./copy.ts";
 import { Foot } from "./foot.tsx";
 import type { Part } from "./heard.ts";
-import type { Language } from "./language.ts";
+import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./language.ts";
 import { change } from "./motion.ts";
 import { Sentence } from "./sentence.tsx";
 import type { Session } from "./session.ts";
@@ -37,7 +37,8 @@ export function Stage({ facts, now, language, session }: Props) {
 	const { openPicker } = useAiConnect();
 	const booking = useBooking(facts, now, session);
 	const { offer, choice, mine, reading, reply, sentence } = booking;
-	const trouble = troubleText(booking.trouble, copy);
+	// A time somebody else took says so on its own line.
+	const trouble = offer?.taken ? null : troubleText(booking.trouble, copy);
 	useVisibleHeight();
 
 	const stage = useRef<HTMLElement>(null);
@@ -88,8 +89,10 @@ export function Stage({ facts, now, language, session }: Props) {
 		booking.restart();
 	};
 
-	const { standing } = session;
+	const { standing } = booking;
 	const barred = standing === "approved" || standing === "signed_out" ? null : copy.standing[standing];
+	const bookable = phase === "offered" && !open ? choice : null;
+	const [other] = LANGUAGES.filter((each) => each !== language);
 
 	return (
 		<main
@@ -100,27 +103,25 @@ export function Stage({ facts, now, language, session }: Props) {
 		>
 			<header className={styles.head}>
 				<p>{facts.name}</p>
+				{phase === "writing" && other ? (
+					<a href={`/${other}`} hrefLang={other} lang={other}>
+						{LANGUAGE_NAMES[other]}
+					</a>
+				) : null}
 				{phase === "writing" ? (
 					<button type="button" onClick={chooseAlone}>
 						{copy.choose}
 					</button>
 				) : null}
-				{phase === "offered" && !open ? (
-					<button type="button" onClick={rewrite}>
-						{copy.rewrite}
+				{phase === "offered" ? (
+					<button type="button" onClick={open ? () => setOpen(null) : rewrite}>
+						{open ? copy.back : copy.rewrite}
 					</button>
 				) : null}
 			</header>
 
 			{phase === "writing" ? (
-				<Compose
-					copy={copy}
-					reply={reply?.text ?? null}
-					draft={draft}
-					onDraft={setDraft}
-					onSend={send}
-					trouble={trouble}
-				/>
+				<Compose copy={copy} reply={reply} draft={draft} onDraft={setDraft} onSend={send} trouble={trouble} />
 			) : null}
 
 			{(phase === "looking" || phase === "cutting" || cut === "sweeping") && phase !== "booked" ? (
@@ -141,7 +142,7 @@ export function Stage({ facts, now, language, session }: Props) {
 				<Board
 					facts={facts}
 					today={now.day}
-					copy={copy}
+					language={language}
 					offer={offer}
 					booking={booking}
 					settled={phase === "offered"}
@@ -149,31 +150,41 @@ export function Stage({ facts, now, language, session }: Props) {
 					onOpen={setOpen}
 				/>
 			) : null}
-			{phase === "offered" && choice && !open ? (
+			{phase === "offered" && booking.remark && !open ? (
+				<p className={styles.remark} dir="auto">
+					{booking.remark}
+				</p>
+			) : null}
+			{bookable || (phase === "offered" && (trouble || barred)) ? (
 				<Foot
 					rises
 					urgent={trouble !== null || barred !== null}
-					note={trouble ?? barred ?? copy.rule}
+					note={trouble ?? barred ?? (standing === "signed_out" ? copy.signIn : copy.rule)}
 					bar={
-						barred
+						!bookable || barred
 							? undefined
 							: {
 									text: booking.saving
 										? copy.booking
-										: copy.book(dayName(choice.day, now.day, copy), choice.time),
+										: copy.book(dayName(bookable.day, now.day, copy), bookable.time),
 									busy: booking.saving,
-									onTap: session.token ? booking.book : session.signIn,
+									onTap: booking.accept,
 								}
 					}
 				/>
 			) : null}
 
+			{phase === "offered" && open === "service" ? (
+				<Foot rises bar={{ text: copy.show, onTap: () => setOpen(null) }} />
+			) : null}
+
 			{mine ? (
 				<Booked
 					booking={mine}
-					said={offer?.said ?? {}}
+					madeWith={booking.madeWith}
+					facts={facts}
 					today={now.day}
-					copy={copy}
+					language={language}
 					saving={booking.saving}
 					trouble={trouble}
 					onCancel={async () => {

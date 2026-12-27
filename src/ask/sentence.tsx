@@ -2,6 +2,9 @@ import { Fragment } from "react";
 import type { Word } from "./heard.ts";
 import styles from "./sentence.module.css";
 
+/** Past this many letters a sentence is set smaller, here and in the field it was written in. */
+export const LONG = 120;
+
 interface Props {
 	text: string;
 	words: Word[] | null;
@@ -19,6 +22,7 @@ export function Sentence({ text, words, swept, onSwept }: Props) {
 		<p
 			className={styles.sentence}
 			data-moves="sentence"
+			data-long={text.length > LONG}
 			dir="auto"
 			data-swept={swept}
 			aria-hidden={swept}

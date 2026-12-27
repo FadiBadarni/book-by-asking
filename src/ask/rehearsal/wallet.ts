@@ -1,4 +1,6 @@
 import type { ChatEvent, WalletProvider } from "@tensorpass/aiconnect";
+import type { Hours } from "../../mcp/hours.ts";
+import { NOTHING_TO_ADD } from "../../mcp/instructions.ts";
 
 type Asked = {
 	messages: { role: string; content: unknown }[];
@@ -6,9 +8,9 @@ type Asked = {
 };
 
 /** A phrase this stand-in understands, and what it stands for. */
-interface Phrase {
+interface Phrase<Meaning = string> {
 	words: RegExp;
-	means: string;
+	means: Meaning;
 }
 
 const PEOPLE: Phrase[] = [
@@ -28,14 +30,19 @@ const DAYS: Phrase[] = [
 	{ words: /(?:يوم )?الثلاثاء|(?:יום|ביום) שלישי|tuesday/iu, means: "Tuesday" },
 	{ words: /(?:يوم )?الأربعاء|(?:יום|ביום) רביעי|wednesday/iu, means: "Wednesday" },
 ];
-const HOURS: Phrase[] = [
-	{ words: /عالخمسة(?: هيك)?|بعد الخمسة|אחרי חמש|(?:after|around) five/iu, means: "17:00" },
-	{ words: /بعد الشغل|אחרי העבודה|after work/iu, means: "17:00" },
+const HOURS: Phrase<Hours>[] = [
+	{ words: /عالخمسة بالضبط|בחמש בדיוק|exactly at five/iu, means: { from: "17:00", to: "17:01" } },
+	{
+		words: /عالخمسة(?: هيك)?|(?:בסביבות|ב)?חמש(?=\s|$)(?<!אחרי חמש)|(?:around|at) five/iu,
+		means: { near: "17:00" },
+	},
+	{ words: /بعد (?:الخمسة|الشغل)|אחרי (?:חמש|העבודה)|after (?:five|work)/iu, means: { from: "17:00" } },
+	{ words: /الصبح|בבוקר|morning/iu, means: { to: "13:00" } },
 ];
 
-const ASKS_BACK = "كم ولد معك؟";
+const ASKS_BACK = "كم ولد بدو يحلق؟";
 
-function match(phrases: readonly Phrase[], sentence: string): { said: string; means: string } | null {
+function match<Meaning>(phrases: readonly Phrase<Meaning>[], sentence: string) {
 	for (const { words, means } of phrases) {
 		const said = words.exec(sentence)?.[0];
 		if (said) return { said, means };
@@ -73,13 +80,7 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 			.filter(({ role }) => role === "user")
 			.map(({ content }) => String(content))
 			.join(" ");
-		if (last?.role === "tool") {
-			const fits = !text.includes('"fits":false');
-			return {
-				content: fits ? "تفضّل، هذا أقرب وقت." : "ما في وقت مثل ما طلبت، هاي أقرب الأوقات.",
-				toolCalls: undefined,
-			};
-		}
+		if (last?.role === "tool") return { content: NOTHING_TO_ADD, toolCalls: undefined };
 		const children = /ولدين|اثنين|שניים/u.exec(text)?.[0];
 		const people = match(PEOPLE, said);
 		const who = people?.means === "how many" && children ? { said: people.said, means: "two" } : people;
@@ -89,7 +90,7 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 		const args = {
 			services: [who?.means === "two" ? services.two : who?.means === "one" ? services.one : services.plain],
 			...(day ? { days: [dayMeant(day.means)] } : {}),
-			...(time ? { from: time.means } : {}),
+			...time?.means,
 			heard: {
 				...(who ? { service: [who.said] } : {}),
 				...(day ? { day: [day.said] } : {}),

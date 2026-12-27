@@ -4,7 +4,7 @@ import { Stretched } from "./stretched.tsx";
 
 interface Props {
 	/** One short line above the button. */
-	note: ReactNode;
+	note?: ReactNode;
 	/** Whether the note is news the customer has to read, not the usual line. */
 	urgent?: boolean;
 	/** The one next step. Without it the note stands alone. */
@@ -16,9 +16,11 @@ interface Props {
 export function Foot({ note, urgent = false, bar, rises = false }: Props) {
 	return (
 		<footer className={styles.foot} data-moves="foot" data-rises={rises}>
-			<p className={styles.note} data-urgent={urgent} role={urgent ? "alert" : undefined}>
-				{note}
-			</p>
+			{note ? (
+				<p className={styles.note} data-urgent={urgent} role={urgent ? "alert" : undefined}>
+					{note}
+				</p>
+			) : null}
 			{bar ? (
 				<button
 					type={bar.submit ? "submit" : "button"}

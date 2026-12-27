@@ -1,4 +1,6 @@
+import type { Hours } from "../mcp/hours.ts";
 import type { DayProblem } from "../mcp/results.ts";
+import { minutesOf } from "../shop/dates.ts";
 import type { ClockTime, LocalDay, Refusal } from "../shop/types.ts";
 import type { Language } from "./language.ts";
 
@@ -16,23 +18,30 @@ export interface Copy {
 	changeMine: string;
 	choose: string;
 	rewrite: string;
-	/** What a line says when the customer said nothing about it. */
+	/** What the time's line says when the customer said nothing about it. */
 	at: string;
+	/** Why this time is put forward, as the shop understood the hours asked for. */
+	best: (hours: Hours) => string;
+	/** That no time fits those hours. */
+	none: (hours: Hours) => string;
+	/** That there is nothing at all to offer. */
+	nothing: string;
 	otherService: string;
 	otherDay: string;
 	allTimes: string;
-	done: string;
 	back: string;
 	or: string;
 	nearest: string;
 	problem: Record<DayProblem, (day: string) => string>;
 	book: (day: string, time: ClockTime) => string;
 	booking: string;
+	/** Above the booking button, for a visitor who has yet to sign in. */
 	signIn: string;
 	/** The house rule the shop shows above its booking button. */
 	rule: string;
 	standing: Record<"not_joined" | "pending" | "blocked", string>;
 	yours: string;
+	done: string;
 	payThere: string;
 	cancel: string;
 	cancelSure: string;
@@ -47,27 +56,65 @@ export interface Copy {
 	weekdays: readonly string[];
 }
 
+/** How each language says the hours of a search. */
+interface HoursIn {
+	near: (time: ClockTime) => string;
+	exactly: (time: ClockTime) => string;
+	between: (from: ClockTime, to: ClockTime) => string;
+	from: (time: ClockTime) => string;
+	before: (time: ClockTime) => string;
+}
+
+function inWords({ from, to, near }: Hours, words: HoursIn): string | null {
+	if (near) return words.near(near);
+	// "Exactly at five" is searched as the one minute it names.
+	if (from && to)
+		return minutesOf(to) - minutesOf(from) === 1 ? words.exactly(from) : words.between(from, to);
+	return from ? words.from(from) : to ? words.before(to) : null;
+}
+
+const HOURS_AR: HoursIn = {
+	near: (time) => `قريب من ${time}`,
+	exactly: (time) => `الساعة ${time} بالضبط`,
+	between: (from, to) => `بين ${from} و${to}`,
+	from: (time) => `من ${time} فصاعدًا`,
+	before: (time) => `قبل ${time}`,
+};
+
+const HOURS_HE: HoursIn = {
+	near: (time) => `קרוב ל־${time}`,
+	exactly: (time) => `ב־${time} בדיוק`,
+	between: (from, to) => `בין ${from} ל־${to}`,
+	from: (time) => `מ־${time} והלאה`,
+	before: (time) => `לפני ${time}`,
+};
+
 const ar: Copy = {
 	title: "احجز بكلامك",
 	when: ["متى", "نراك؟"],
-	example: "أنا والولدين، اليوم عالخمسة",
-	field: "اكتب متى يناسبك",
-	show: "أرني المواعيد",
-	looking: "نبحث لك",
+	example: "مثلًا: أنا والولدين، اليوم عالخمسة",
+	field: "طلبك بكلماتك",
+	show: "عرض المواعيد",
+	looking: "نبحث عن موعد",
 	reader: (account) =>
-		account ? `يقرأ جملتك ${account} من حسابك.` : "يقرأ جملتك ذكاء اصطناعي، فلا تكتب معلومات خاصة.",
-	useMine: "استخدم حسابك",
+		account ? `يقرأ ${account} طلبك عبر حسابك.` : "ذكاء اصطناعي يقرأ طلبك. الرجاء عدم كتابة معلومات خاصة.",
+	useMine: "استخدام حسابي في ChatGPT أو غيره",
 	changeMine: "تغيير الحساب",
-	choose: "اختر بنفسك",
-	rewrite: "اكتب من جديد",
+	choose: "بدون كتابة",
+	rewrite: "طلب جديد",
 	at: "الساعة",
+	best: (hours) => (hours.near ? `الأقرب إلى ${hours.near}` : (inWords(hours, HOURS_AR) ?? "أقرب موعد متاح")),
+	none: (hours) => {
+		const said = inWords(hours, HOURS_AR);
+		return said ? `لا موعد ${said}.` : "لا مواعيد متاحة.";
+	},
+	nothing: "لا مواعيد متاحة في الأيام القريبة.",
 	otherService: "خدمة أخرى",
 	otherDay: "يوم آخر",
 	allTimes: "كل الأوقات",
-	done: "تم",
 	back: "رجوع",
 	or: "أو",
-	nearest: "الأقرب",
+	nearest: "أقرب المواعيد المتاحة",
 	problem: {
 		closed: (day) => `المحل مغلق ${day}.`,
 		full: (day) => `لا مواعيد متاحة ${day}.`,
@@ -76,7 +123,7 @@ const ar: Copy = {
 	},
 	book: (day, time) => `احجز ${day} ${time}`,
 	booking: "نحجز لك",
-	signIn: "سجّل الدخول للحجز",
+	signIn: "سنطلب تسجيل الدخول قبل الحجز.",
 	rule: "من يتغيّب عن موعده ثلاث مرات دون إلغاء يُحظر من الحجز.",
 	standing: {
 		not_joined: "أول حجز يكون من تطبيق المحل.",
@@ -84,6 +131,7 @@ const ar: Copy = {
 		blocked: "الحجز غير متاح لك. تواصل مع المحل.",
 	},
 	yours: "موعدك",
+	done: "تم الحجز",
 	payThere: "الدفع في المحل",
 	cancel: "إلغاء الموعد",
 	cancelSure: "نلغي الموعد؟",
@@ -108,25 +156,33 @@ const ar: Copy = {
 
 const he: Copy = {
 	title: "קובעים תור במשפט",
-	when: ["מתי", "באים?"],
-	example: "אני ושני הבנים, היום אחרי חמש",
-	field: "כתבו מתי נוח לכם",
-	show: "הראו לי שעות",
-	looking: "מחפשים לך",
+	when: ["מתי", "נוח לך?"],
+	example: "למשל: אני ושני הבנים, היום אחרי חמש",
+	field: "הבקשה שלך במילים שלך",
+	show: "לראות שעות פנויות",
+	looking: "מחפשים תור",
 	reader: (account) =>
-		account ? `את המשפט קורא ${account} מהחשבון שלך.` : "בינה מלאכותית קוראת את המשפט, אז בלי פרטים אישיים.",
-	useMine: "להשתמש בחשבון שלי",
-	changeMine: "להחליף חשבון",
-	choose: "לבחור לבד",
-	rewrite: "לכתוב מחדש",
+		account
+			? `הבקשה נשלחת ל־${account} דרך החשבון שלך.`
+			: "בינה מלאכותית קוראת את הבקשה. בלי פרטים אישיים, בבקשה.",
+	useMine: "להשתמש בחשבון שלי ב־ChatGPT או באחר",
+	changeMine: "החלפת חשבון",
+	choose: "בלי לכתוב",
+	rewrite: "בקשה חדשה",
 	at: "בשעה",
+	best: (hours) =>
+		hours.near ? `הכי קרוב ל־${hours.near}` : (inWords(hours, HOURS_HE) ?? "התור הפנוי הקרוב"),
+	none: (hours) => {
+		const said = inWords(hours, HOURS_HE);
+		return said ? `אין תור ${said}.` : "אין תורים פנויים.";
+	},
+	nothing: "אין תורים פנויים בימים הקרובים.",
 	otherService: "שירות אחר",
 	otherDay: "יום אחר",
 	allTimes: "כל השעות",
-	done: "סיום",
 	back: "חזרה",
 	or: "או",
-	nearest: "הכי קרוב",
+	nearest: "התורים הפנויים הקרובים",
 	problem: {
 		closed: (day) => `המספרה סגורה ${day}.`,
 		full: (day) => `אין תורים פנויים ${day}.`,
@@ -135,7 +191,7 @@ const he: Copy = {
 	},
 	book: (day, time) => `לקבוע ${day} ב־${time}`,
 	booking: "קובעים לך",
-	signIn: "להתחבר כדי לקבוע",
+	signIn: "נבקש להתחבר לפני הקביעה.",
 	rule: "מי שלא מגיע שלוש פעמים בלי לבטל, לא יוכל לקבוע תורים.",
 	standing: {
 		not_joined: "את התור הראשון קובעים באפליקציה של המספרה.",
@@ -143,6 +199,7 @@ const he: Copy = {
 		blocked: "אי אפשר לקבוע לך תור כאן. דברו עם המספרה.",
 	},
 	yours: "התור שלך",
+	done: "התור נקבע",
 	payThere: "משלמים במספרה",
 	cancel: "ביטול התור",
 	cancelSure: "לבטל את התור?",

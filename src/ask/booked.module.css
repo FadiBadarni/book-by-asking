@@ -16,6 +16,7 @@
 .cancel p {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: baseline;
 	gap: calc(8 * var(--u)) calc(22 * var(--u));
 }
 
