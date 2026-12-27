@@ -10,7 +10,7 @@
 		"dev": "next dev --port 3010",
 		"build": "next build",
 		"start": "next start --port 3010",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "next typegen && tsc --noEmit",
 		"lint": "biome check .",
 		"test": "node --test \"src/**/*.test.ts\"",
 		"check": "npm run typecheck && npm run lint && npm test"
