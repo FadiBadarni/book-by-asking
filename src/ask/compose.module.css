@@ -103,3 +103,14 @@
 .compose footer {
 	margin-block-start: 0;
 }
+
+/* No thumb has to reach it here, so the line to write on stands right under the question. */
+@container (aspect-ratio > 1) and (min-height: 521px) {
+	.field {
+		margin-block-start: calc(36 * var(--u));
+	}
+
+	.compose footer {
+		margin-block-start: auto;
+	}
+}
