@@ -49,7 +49,8 @@ const Services = z
 	.min(1)
 	.max(MAX_SERVICES)
 	.describe("Service ids exactly as the shop lists them, not names. Two are done back to back.");
-const Quotes = z.array(z.string().min(1).max(80)).min(1).max(3).optional();
+/** An empty list or quote says nothing, and is no reason to refuse a search. */
+const Quotes = z.array(z.string().max(80)).max(3).optional();
 
 const NoInput = z.object({});
 
