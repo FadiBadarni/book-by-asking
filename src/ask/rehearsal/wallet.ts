@@ -1,0 +1,119 @@
+import type { ChatEvent, WalletProvider } from "@tensorpass/aiconnect";
+
+type Asked = {
+	messages: { role: string; content: unknown }[];
+	tools?: { name: string }[];
+};
+
+/** A phrase this stand-in understands, and what it stands for. */
+interface Phrase {
+	words: RegExp;
+	means: string;
+}
+
+const PEOPLE: Phrase[] = [
+	{
+		words:
+			/(?:أحلق )?أنا والولدين|אני ושני הבנים|(?:תור )?לי ולשני הבנים(?: שלי)?|a cut for me and my two boys/iu,
+		means: "two",
+	},
+	{ words: /أنا وابني|אני והבן(?: שלי)?|me and my (?:son|boy)/iu, means: "one" },
+	{ words: /(?:أنا )?والأولاد|והילדים|(?:and )?the kids/iu, means: "how many" },
+];
+/** The number of days ahead, or the English weekday. */
+const DAYS: Phrase[] = [
+	{ words: /اليوم|היום|today/iu, means: "0" },
+	{ words: /بكرا|بكرة|غدًا|מחר|tomorrow/iu, means: "1" },
+	{ words: /(?:يوم )?الاثنين|יום שני|monday/iu, means: "Monday" },
+	{ words: /(?:يوم )?الثلاثاء|(?:יום|ביום) שלישי|tuesday/iu, means: "Tuesday" },
+	{ words: /(?:يوم )?الأربعاء|(?:יום|ביום) רביעי|wednesday/iu, means: "Wednesday" },
+];
+const HOURS: Phrase[] = [
+	{ words: /عالخمسة(?: هيك)?|بعد الخمسة|אחרי חמש|(?:after|around) five/iu, means: "17:00" },
+	{ words: /بعد الشغل|אחרי העבודה|after work/iu, means: "17:00" },
+];
+
+const ASKS_BACK = "كم ولد معك؟";
+
+function match(phrases: readonly Phrase[], sentence: string): { said: string; means: string } | null {
+	for (const { words, means } of phrases) {
+		const said = words.exec(sentence)?.[0];
+		if (said) return { said, means };
+	}
+	return null;
+}
+
+export interface Rehearsal {
+	/** The ids of the plain cut and of the cuts with one and two sons. */
+	services: { plain: string; one: string; two: string };
+	/** The bookable days, today first. */
+	days: string[];
+	/** How long the stand-in thinks before each answer, in milliseconds. */
+	thinks: number;
+}
+
+/**
+ * Stands in for a visitor's AI account while the page is built and tested: it reads a few set
+ * phrases and answers in the wallet protocol. It is no model, and only development loads it.
+ */
+export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletProvider {
+	const link = { connected: true, providerName: "Rehearsal" } as const;
+
+	function dayMeant(means: string): string | undefined {
+		if (/\d/.test(means)) return days[Number(means)];
+		const nameOf = (day: string) =>
+			new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
+		return days.find((day) => nameOf(day) === means);
+	}
+
+	function answer({ messages }: Asked) {
+		const last = messages.at(-1);
+		const text = String(last?.content ?? "");
+		const said = messages
+			.filter(({ role }) => role === "user")
+			.map(({ content }) => String(content))
+			.join(" ");
+		if (last?.role === "tool") {
+			const fits = !text.includes('"fits":false');
+			return {
+				content: fits ? "تفضّل، هذا أقرب وقت." : "ما في وقت مثل ما طلبت، هاي أقرب الأوقات.",
+				toolCalls: undefined,
+			};
+		}
+		const children = /ولدين|اثنين|שניים/u.exec(text)?.[0];
+		const people = match(PEOPLE, said);
+		const who = people?.means === "how many" && children ? { said: people.said, means: "two" } : people;
+		if (who?.means === "how many") return { content: ASKS_BACK, toolCalls: undefined };
+		const day = match(DAYS, said);
+		const time = match(HOURS, said);
+		const args = {
+			services: [who?.means === "two" ? services.two : who?.means === "one" ? services.one : services.plain],
+			...(day ? { days: [dayMeant(day.means)] } : {}),
+			...(time ? { from: time.means } : {}),
+			heard: {
+				...(who ? { service: [who.said] } : {}),
+				...(day ? { day: [day.said] } : {}),
+				...(time ? { time: [time.said] } : {}),
+			},
+		};
+		return { content: "", toolCalls: [{ id: crypto.randomUUID(), name: "find_times", arguments: args }] };
+	}
+
+	return {
+		isAIWallet: true,
+		onLink: () => () => {},
+		request: async (method, params, onEvent?: (event: ChatEvent) => void, signal?: AbortSignal) => {
+			if (method !== "chat") return link;
+			await new Promise((resolve) => setTimeout(resolve, thinks));
+			signal?.throwIfAborted();
+			const { content, toolCalls } = answer(params as Asked);
+			onEvent?.({ kind: "start", providerName: link.providerName, model: "rehearsal" });
+			if (content) onEvent?.({ kind: "text", delta: content });
+			return {
+				message: { role: "assistant", content, ...(toolCalls ? { toolCalls } : {}) },
+				finishReason: toolCalls ? "toolCalls" : "stop",
+				model: "rehearsal",
+			};
+		},
+	};
+}
