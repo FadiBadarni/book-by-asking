@@ -115,11 +115,14 @@ export function aboutYou(seen: Seen): Told | null {
 	if (!offer) return null;
 	if (saving) return { title: "You tapped", text: "The shop is checking that the time is still free." };
 	if (trouble === "offline")
-		return { title: "Nothing was sent", text: "The shop cannot be reached, so nothing is booked." };
+		return {
+			title: "Nothing is booked",
+			text: "The connection broke before anything was booked. What you chose stays, so you can try again.",
+		};
 	if (trouble === "unsure")
 		return {
 			title: "The answer was lost",
-			text: "The page does not guess whether the booking was made. It asks the shop first.",
+			text: "The page asked the shop again and got no answer either, so it says that it does not know.",
 		};
 	if (standing === "pending" || standing === "not_joined")
 		return {
