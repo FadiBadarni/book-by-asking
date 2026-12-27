@@ -54,8 +54,10 @@ export function aboutTheAi({ sentence, reading, reply }: Seen, account: string |
 			text: "It searched for nothing. The page signs the answer as the AI's, so nobody takes it for the shop's word.",
 		};
 	if (!reading) return { title: "The AI is reading", text: given };
-	const cut = reading.words?.some(({ parts }) => parts.length === 0);
-	return { title: "The AI understood", text: cut ? `Grey words did not change the search. ${given}` : given };
+	if (!reading.words) return { title: "The AI understood", text: given };
+	const cut = reading.words.some(({ parts }) => parts.length === 0);
+	const quoted = `It is told to quote the words behind each choice.${cut ? " The rest is grey." : ""}`;
+	return { title: "The AI understood", text: `${quoted} ${given}` };
 }
 
 /** Why the page offers this time and no other of the free ones. */
