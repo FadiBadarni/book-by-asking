@@ -41,5 +41,9 @@ export function Visit({ facts, now, language, session, path, around }: Props) {
 			path={path}
 		/>
 	);
-	return around ? around(page, { facts, language, booking, write: setDraft }) : page;
+	const write = (sentence: string) => {
+		setDraft(sentence);
+		document.querySelector<HTMLTextAreaElement>("main textarea")?.focus();
+	};
+	return around ? around(page, { facts, language, booking, write }) : page;
 }
