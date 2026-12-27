@@ -1,0 +1,177 @@
+/* How far a line of lettering reaches across its row: 0 is cut short, 1 touches its value. */
+@property --stretch {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 1;
+}
+
+:root {
+	/* The shop's inks. Red is the one action, blue is what belongs to the customer. */
+	--hair: #141414;
+	--chalk: #f4f5f4;
+	--ash: #56534e;
+	--fallen: #9a9790;
+	--red: #c0362c;
+	--red-down: #9e2b23;
+	--blue: #24456e;
+	--on-blue: #c9d3e0;
+	--lettering: var(--font-firjar), var(--font-miriam), sans-serif;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+}
+
+html {
+	background: var(--chalk);
+	color: var(--hair);
+	font-family: var(--lettering);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	container-type: size;
+	block-size: 100dvh;
+}
+
+button,
+textarea {
+	font: inherit;
+	color: inherit;
+	letter-spacing: inherit;
+}
+
+button {
+	padding: 0;
+	border: 0;
+	background: none;
+	text-align: start;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+	outline: 3px solid var(--blue);
+	outline-offset: 3px;
+}
+
+.sr-only {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Waiting looks the same everywhere: a word drawn out for as long as it takes. */
+[data-waiting="true"] {
+	animation: draw-out 9s cubic-bezier(0.1, 0.62, 0.25, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-waiting="true"] {
+		animation: none;
+	}
+}
+
+@keyframes draw-out {
+	from {
+		--stretch: 0;
+	}
+	to {
+		--stretch: 1;
+	}
+}
+
+/*
+ * Sending is one move upwards: the question leaves over the top, and the sentence takes its place.
+ * CSS modules rename the names in their own files, so the moving parts are named here.
+ */
+:root[data-change="send"] [data-moves="question"] {
+	view-transition-name: question;
+}
+
+:root[data-change="send"] [data-moves="sentence"] {
+	view-transition-name: sentence;
+}
+
+:root[data-change="send"] [data-moves="foot"] {
+	view-transition-name: foot;
+}
+
+/* Between two pictures of the page. Nothing fades: each edge is a cut. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+	animation-duration: 340ms;
+	animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+::view-transition-image-pair(*) {
+	isolation: auto;
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+	animation-name: none;
+	mix-blend-mode: normal;
+}
+
+:root[data-change="send"]::view-transition-old(root),
+:root[data-change="send"]::view-transition-old(sentence) {
+	display: none;
+}
+
+:root[data-change="send"]::view-transition-old(question) {
+	animation-name: leave-up;
+}
+
+:root[data-change="send"]::view-transition-old(foot) {
+	animation-name: leave-down;
+}
+
+@keyframes leave-up {
+	to {
+		transform: translateY(-100vh);
+	}
+}
+
+@keyframes leave-down {
+	to {
+		transform: translateY(100%);
+	}
+}
+
+/* Booked: the blue comes up over the page, and each line is cut short as its edge passes. */
+:root[data-change="yours"]::view-transition-new(root) {
+	animation-name: come-up;
+	animation-duration: 460ms;
+}
+
+:root[data-change="back"]::view-transition-old(root) {
+	z-index: 1;
+	animation-name: go-down;
+}
+
+@keyframes come-up {
+	from {
+		clip-path: inset(100% 0 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+
+@keyframes go-down {
+	from {
+		clip-path: inset(0);
+	}
+	to {
+		clip-path: inset(100% 0 0);
+	}
+}
