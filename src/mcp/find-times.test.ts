@@ -144,3 +144,14 @@ test("exactly an hour is that minute alone", async () => {
 	assert.equal((await search(exact)).best?.time, "17:00");
 	assert.equal((await search(exact, { "2027-01-05": ["17:00"] })).fits, false);
 });
+
+test("the nearest leave out a time hours away once there is a closer one on that side", async () => {
+	const afternoon = EVERY_STEP.filter((time) => time > "13:40" && time < "16:00");
+	const exact = { days: ["2027-01-05"], from: "17:00", to: "17:01" };
+	const found = await search(exact, { "2027-01-05": [...afternoon, "16:20", "16:40", "17:00"] });
+	assert.equal(shown(found.days)[0], "05: 16:00 17:20 17:40 +0");
+
+	const onlyMorning = EVERY_STEP.filter((time) => time > "12:00");
+	const early = await search(exact, { "2027-01-05": onlyMorning });
+	assert.equal(shown(early.days)[0], "05: 12:00 +0");
+});

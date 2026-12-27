@@ -13,7 +13,13 @@ export interface Hours {
 /** How far from the hour they named a time is still close to it, in minutes. */
 const CLOSE = 60;
 
-const apart = (a: ClockTime, b: ClockTime) => Math.abs(minutesOf(a) - minutesOf(b));
+/** The minutes between two times of a day. */
+export const apart = (a: ClockTime, b: ClockTime) => Math.abs(minutesOf(a) - minutesOf(b));
+
+/** The hour of a customer who said "exactly", which is searched as that one minute. */
+export function onlyHour({ from, to }: Hours): ClockTime | null {
+	return from && to && apart(from, to) === 1 ? from : null;
+}
 
 export function fitsHours({ from = "00:00", to = "24:00", near }: Hours, time: ClockTime): boolean {
 	return from <= time && time < to && (near === undefined || apart(time, near) <= CLOSE);

@@ -1,7 +1,7 @@
 import { addDays, localOf, minutesOf, weekdayOf } from "../shop/dates.ts";
 import { minutesTogether, servicesOf } from "../shop/services.ts";
 import { type ClockTime, type LocalDay, type Shop, ShopError } from "../shop/types.ts";
-import { bestOf, fitsHours, type Hours } from "./hours.ts";
+import { apart, bestOf, fitsHours, type Hours } from "./hours.ts";
 import { dayLine, serviceLine, totalOf } from "./lines.ts";
 import type { DayProblem, DayTimes, FoundTimes } from "./results.ts";
 
@@ -17,6 +17,8 @@ const BEST_TIMES = 4;
 
 /** When nothing fits: this many times on each side of what they asked, or the best of another day. */
 const NEAREST_EACH = 2;
+/** The second one on a side has to be this near to the hour asked for, in minutes. */
+const STILL_NEAR = 120;
 const NEAREST_DAYS = 3;
 const NEAREST_TIMES = 8;
 
@@ -70,9 +72,12 @@ export async function findTimes(shop: Shop, query: TimesQuery, now: Date): Promi
 	/** The times on either side of the hours asked for on those days, then the next days that do fit. */
 	async function nearest(asked: readonly FreeDay[]): Promise<DayTimes[]> {
 		const wanted = near ?? from;
+		/** The closest of one side, given closest first. */
+		const side = (times: ClockTime[]) =>
+			times.slice(0, NEAREST_EACH).filter((time, i) => i === 0 || apart(time, wanted) <= STILL_NEAR);
 		const around = asked.map(({ day, times }) => {
-			const before = times.filter((time) => time < wanted).slice(-NEAREST_EACH);
-			const after = times.filter((time) => time >= wanted).slice(0, NEAREST_EACH);
+			const before = side(times.filter((time) => time < wanted).reverse()).reverse();
+			const after = side(times.filter((time) => time >= wanted));
 			return { ...dayLine(day), times: [...before, ...after], more: 0 };
 		});
 		const named = asked.map(({ day }) => day);
