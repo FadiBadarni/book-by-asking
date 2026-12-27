@@ -38,7 +38,17 @@
 .join,
 .after {
 	block-size: 0.12em;
+}
+
+.join,
+.after::before {
 	background: currentColor;
+}
+
+.after::before {
+	content: "";
+	display: block;
+	block-size: 100%;
 }
 
 /* The letter before it thins a little towards its end, so the stroke starts where it is still full. */
@@ -47,7 +57,15 @@
 }
 
 .after {
+	container-type: inline-size;
 	margin-inline: 0.2em 0;
+}
+
+/* Left with less room than this, a stroke reads as a dash or a minus before the price. */
+@container (width < 0.8em) {
+	.after::before {
+		display: none;
+	}
 }
 
 /* A letter drawn much wider than this is not read as a letter any more. */
