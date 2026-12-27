@@ -36,7 +36,8 @@ const PROBLEM: Record<DayProblem, (day: string) => string> = {
 };
 
 export function aboutTheAi({ sentence, reading, reply }: Seen, account: string | null): Told {
-	const given = `Besides the sentence, ${account ?? "a free AI"} got the shop's public prices and hours, whether you may book, and your booking if you have one. Never your name or your sign-in.`;
+	const given =
+		"About you it gets only whether you may book and any booking you have, never your name or sign-in.";
 	if (!sentence) return { title: "No AI here", text: "You are choosing by hand, straight from the shop." };
 	if (reply?.failed)
 		return {
@@ -56,7 +57,7 @@ export function aboutTheAi({ sentence, reading, reply }: Seen, account: string |
 	if (!reading) return { title: "The AI is reading", text: given };
 	if (!reading.words) return { title: "The AI understood", text: given };
 	const cut = reading.words.some(({ parts }) => parts.length === 0);
-	const quoted = `It is told to quote the words behind each choice.${cut ? " The rest is grey." : ""}`;
+	const quoted = `${account ?? "A free AI"} is told to quote the words behind each choice${cut ? "; the rest is grey" : ""}.`;
 	return { title: "The AI understood", text: `${quoted} ${given}` };
 }
 
