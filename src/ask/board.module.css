@@ -31,9 +31,17 @@
 }
 
 .others > button {
+	position: relative;
 	margin-inline-start: auto;
 	text-decoration: underline 1px;
 	text-underline-offset: 0.3em;
+}
+
+/* A thumb needs more room than the few words take. */
+.others > button::after {
+	content: "";
+	position: absolute;
+	inset: calc(-10 * var(--u)) calc(-7 * var(--u));
 }
 
 @media (prefers-reduced-motion: reduce) {

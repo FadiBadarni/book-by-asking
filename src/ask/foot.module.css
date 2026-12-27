@@ -7,6 +7,8 @@
 	margin-inline: calc(-1 * var(--edge));
 	padding-block-start: calc(10 * var(--u));
 	background: var(--chalk);
+	/* While it moves by parts of a pixel, Chrome lets the bar's red into its top row. */
+	clip-path: inset(1px 0 0);
 }
 
 .foot[data-rises="true"] {
@@ -34,9 +36,17 @@
 }
 
 .note button {
+	position: relative;
 	color: var(--hair);
 	text-decoration: underline 1px;
 	text-underline-offset: 0.3em;
+}
+
+/* A thumb needs more room than the few words take. */
+.note button::after {
+	content: "";
+	position: absolute;
+	inset: calc(-10 * var(--u)) calc(-6 * var(--u));
 }
 
 .bar {

@@ -31,6 +31,8 @@
 }
 
 .times {
+	/* Over the box of the large figures above it, which is taller than they look. */
+	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	gap: calc(4 * var(--u)) calc(17 * var(--u));

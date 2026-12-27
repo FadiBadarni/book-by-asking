@@ -32,7 +32,10 @@
 	color: var(--chalk);
 }
 
+/* On top, because the tall rows of the large lettering reach over it and would take its taps. */
 .head {
+	position: relative;
+	z-index: 1;
 	display: flex;
 	align-items: baseline;
 	gap: calc(16 * var(--u));
@@ -50,9 +53,18 @@
 
 .head a,
 .head button {
+	position: relative;
 	color: inherit;
 	text-decoration: underline 1px;
 	text-underline-offset: 0.3em;
+}
+
+/* A thumb needs more room than the few words take. */
+.head a::after,
+.head button::after {
+	content: "";
+	position: absolute;
+	inset: calc(-11 * var(--u)) calc(-8 * var(--u));
 }
 
 /* What the customer's AI adds beside the lines, when it has something they cannot show. */
@@ -61,6 +73,10 @@
 	margin-block-start: calc(10 * var(--u));
 	font-size: calc(19 * var(--u));
 	line-height: 1.5;
+}
+
+.remark span {
+	color: var(--quiet);
 }
 
 .looking {
