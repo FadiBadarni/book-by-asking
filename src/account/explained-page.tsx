@@ -20,7 +20,7 @@ export function ExplainedPage({ free, readFree, ...data }: Props) {
 				<div className={styles.pair}>
 					<div className={styles.page}>{page}</div>
 					<p className={styles.label} lang="en" dir="ltr">
-						Prototype with an invented shop.
+						Prototype with an invented shop. English works too. A wide screen shows how it works.
 					</p>
 					<Account {...visit} free={free} readFree={readFree} />
 				</div>
