@@ -6,7 +6,7 @@ A customer writes "me and my two boys, Tuesday around five". Their own AI search
 
 This is a focused prototype on [AI Connect](https://github.com/tensorpass/aiconnect), which lets a page use its visitors' own AI accounts. Customers can write in Arabic, Hebrew or English. The barbershop is invented, and no booking is real.
 
-[Try it](https://book.prime-systems.co.il/ar/explained) in a wide window, or watch [the whole visit as a film](docs/film.mp4), 30 seconds, no sound. Without an AI account of your own you get three free answers in 24 hours. A booking you make stays in your own browser.
+[Try it](https://book.prime-systems.co.il/ar/explained) in a wide window, or watch [the whole visit as a film](https://book.prime-systems.co.il/film.mp4), 30 seconds, no sound. Without an AI account of your own you get three free answers in 24 hours. A booking you make stays in your own browser.
 
 ## How it works
 
