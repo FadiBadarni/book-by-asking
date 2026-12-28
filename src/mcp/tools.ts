@@ -7,7 +7,7 @@ import {
 	type ToolAnnotations,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { isLocalDay } from "../shop/dates.ts";
+import { dateOf, isLocalDay, namedDay } from "../shop/dates.ts";
 import { MAX_SERVICES } from "../shop/services.ts";
 import { type Caller, type Shop, ShopError, type Standing } from "../shop/types.ts";
 import { bookTime, cancelBooking, myBooking } from "./bookings.ts";
@@ -43,6 +43,18 @@ const Day = z
 	.regex(/^\d{4}-\d{2}-\d{2}$/)
 	.refine(isLocalDay, "Not a day that exists")
 	.describe("A day at the shop, YYYY-MM-DD");
+/**
+ * A day to search. Its weekday in front says a second time which day is meant, so a model that got the
+ * date wrong hears of it, and the customer is not shown another day than theirs.
+ */
+const DayMeant = z
+	.string()
+	.regex(/^((Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day )?\d{4}-\d{2}-\d{2}$/)
+	.refine((text) => isLocalDay(dateOf(text)), { error: "Not a day that exists", abort: true })
+	.refine((text) => text === dateOf(text) || text === namedDay(dateOf(text)), {
+		error: ({ input }) =>
+			`That date is ${namedDay(dateOf(String(input)))}. Take the day the customer named from the list of days.`,
+	});
 const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const Services = z
 	.array(z.string().min(1).max(36))
@@ -59,10 +71,12 @@ const NoInput = z.object({});
 const FindTimesInput = z.object({
 	services: Services,
 	days: z
-		.array(Day)
+		.array(DayMeant)
 		.max(14)
 		.optional()
-		.describe("The days the customer named. Leave out when they named none, to search every bookable day."),
+		.describe(
+			'The days the customer named, copied from the list of days with the weekday: "Tuesday 2027-01-05". Leave out when they named none, to search every bookable day.',
+		),
 	from: Time.optional().describe("Earliest start, HH:MM on a 24 hour clock. Leave out for no limit."),
 	to: Time.optional().describe("Starts before this time, HH:MM. Leave out for no limit."),
 	near: Time.optional().describe(
@@ -137,7 +151,8 @@ function toolsOf({ shop, caller, now }: ToolServerOptions) {
 			input: FindTimesInput,
 			annotations: READS,
 			listedFor: everyone,
-			run: ({ heard: _, ...query }) => findTimes(shop, query, now()),
+			run: ({ heard: _, days, ...query }) =>
+				findTimes(shop, { ...query, ...(days && { days: days.map(dateOf) }) }, now()),
 		}),
 		tool({
 			name: "my_booking",

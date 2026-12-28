@@ -201,6 +201,18 @@ test("a malformed call never reaches the shop", async () => {
 	}
 });
 
+test("a date that is not the weekday given with it goes back to the model", async () => {
+	const { call, received } = open().page();
+	const on = (day: string) => call("find_times", { services: ["cut"], days: [day] });
+	for (const day of [TUESDAY, `Tuesday ${TUESDAY}`]) {
+		const found = await on(day);
+		assert.ok(found.kind === "times" && found.best?.day === TUESDAY);
+	}
+	// AI Connect marks a tool's error with words of its own, which are not JSON.
+	await assert.rejects(on("Tuesday 2027-01-06"), SyntaxError);
+	assert.match(received.at(-1) ?? "", /That date is Wednesday 2027-01-06\./);
+});
+
 test("a customer's token is in no answer", async () => {
 	const { page } = open();
 	for (const token of CUSTOMERS.keys()) {

@@ -35,6 +35,12 @@ test("a search is read with the customer's own words and the shop's best time", 
 	assert.deepEqual(reading?.offer.search, search);
 });
 
+test("a day the model wrote with its weekday is searched by its date", () => {
+	const args = { services: ["cut"], days: ["Tuesday 2027-01-05"], heard: { day: ["Tuesday"] } };
+	const reading = readingOf(turnOf("", called("find_times", args, FOUND)), "a cut on Tuesday");
+	assert.deepEqual(reading?.offer.search.days, ["2027-01-05"]);
+});
+
 test("words can come from an earlier sentence, before the model asked back", () => {
 	const args = { services: ["cut"], heard: { service: ["the boys", "two"] } };
 	const reading = readingOf(turnOf("two", called("find_times", args, FOUND)), "me and the boys two");

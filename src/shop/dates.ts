@@ -75,6 +75,16 @@ export function weekdayName(weekday: number): string {
 	return WEEKDAYS[weekday] ?? "";
 }
 
+/** A day with its weekday in front, "Tuesday 2027-01-05". */
+export function namedDay(day: LocalDay): string {
+	return `${weekdayName(weekdayOf(day))} ${day}`;
+}
+
+/** The date of a day that may be written with its weekday in front. */
+export function dateOf(named: string): LocalDay {
+	return named.slice(-10);
+}
+
 /** 'HH:MM' as minutes since midnight. */
 export function minutesOf(time: ClockTime): number {
 	const [hours = Number.NaN, minutes = Number.NaN] = time.split(":").map(Number);

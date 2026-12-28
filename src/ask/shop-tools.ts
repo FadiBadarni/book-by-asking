@@ -2,6 +2,7 @@ import type { ToolSource } from "@tensorpass/aiconnect";
 import type { McpToolSource } from "@tensorpass/aiconnect/mcp";
 import type { Hours } from "../mcp/hours.ts";
 import type { ToolAnswer } from "../mcp/results.ts";
+import { dateOf } from "../shop/dates.ts";
 import type { LocalDay } from "../shop/types.ts";
 import type { Heard } from "./heard.ts";
 
@@ -30,8 +31,8 @@ export function readAnswer(result: unknown): ToolAnswer | null {
 
 /** The search a call to find_times made, and the words it quoted for it. */
 export function readSearch(args: Record<string, unknown>): { search: Search; heard: Heard } {
-	const { heard, ...search } = args as unknown as Search & { heard?: Heard };
-	return { search, heard: heard ?? {} };
+	const { heard, days, ...search } = args as unknown as Search & { heard?: Heard };
+	return { search: { ...search, ...(days && { days: days.map(dateOf) }) }, heard: heard ?? {} };
 }
 
 export interface ShopTools {

@@ -1,6 +1,7 @@
 import type { ChatEvent, WalletProvider } from "@tensorpass/aiconnect";
 import type { Hours } from "../../mcp/hours.ts";
 import { NOTHING_TO_ADD } from "../../mcp/instructions.ts";
+import { namedDay } from "../../shop/dates.ts";
 import { readAnswer } from "../shop-tools.ts";
 
 type Asked = {
@@ -69,12 +70,9 @@ export interface Rehearsal {
 export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletProvider {
 	const link = { connected: true, providerName: "Rehearsal" } as const;
 
-	function dayMeant(means: string): string | undefined {
-		if (/\d/.test(means)) return days[Number(means)];
-		const nameOf = (day: string) =>
-			new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
-		return days.find((day) => nameOf(day) === means);
-	}
+	const named = days.map(namedDay);
+	const dayMeant = (means: string) =>
+		/\d/.test(means) ? named[Number(means)] : named.find((day) => day.startsWith(means));
 
 	const calls = (name: string, args: object) => ({
 		content: "",
