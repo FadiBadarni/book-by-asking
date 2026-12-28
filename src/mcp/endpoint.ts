@@ -50,18 +50,17 @@ function parse(text: string): unknown {
 	}
 }
 
-export interface EndpointOptions {
-	shop: Shop;
+export interface AnswerOptions {
 	now?: () => Date;
 	/** How many requests one address gets. */
 	aMinute?: number;
 }
 
-/** Serves the shop's tools over Streamable HTTP, with nothing kept between two requests. */
-export function createEndpoint({ shop, now = () => new Date(), aMinute = 60 }: EndpointOptions) {
+/** Answers for a shop's tools over Streamable HTTP, with nothing of a customer's kept between two requests. */
+export function createAnswer({ now = () => new Date(), aMinute = 60 }: AnswerOptions = {}) {
 	const secondsToWait = createRateLimit(aMinute);
 
-	return async function answer(request: Request): Promise<Response> {
+	return async function answer(request: Request, shop: Shop): Promise<Response> {
 		if (isForeign(request)) return refuse(403, "Only this site's own pages may call this address");
 
 		const wait = secondsToWait(addressOf(request));
@@ -79,6 +78,12 @@ export function createEndpoint({ shop, now = () => new Date(), aMinute = 60 }: E
 		await createToolServer({ shop, caller: { token: tokenOf(request) }, now }).connect(transport);
 		return transport.handleRequest(request, { parsedBody: message });
 	};
+}
+
+/** Serves the tools of one shop, the same for everybody. */
+export function createEndpoint({ shop, ...options }: AnswerOptions & { shop: Shop }) {
+	const answer = createAnswer(options);
+	return (request: Request) => answer(request, shop);
 }
 
 /** For the methods of sessions and server streams, which a stateless endpoint has none of. */
