@@ -7,6 +7,7 @@ import {
 	type ClockTime,
 	type LocalDay,
 	type OpenPeriod,
+	type Service,
 	type Shop,
 	ShopError,
 	type ShopFacts,
@@ -16,12 +17,21 @@ import {
 export const APPROVED_TOKEN = "rehearsal-approved";
 export const PENDING_TOKEN = "rehearsal-pending";
 
+/** A booking as it is written down outside the shop. */
+export interface KeptBooking {
+	services: string[];
+	day: LocalDay;
+	time: ClockTime;
+}
+
 export interface RehearsalOptions {
 	now?: () => Date;
 	/** Where each token's customer stands. A token that is not here belongs to nobody. */
 	customers?: ReadonlyMap<string, Standing>;
 	/** The times other people hold on a day, one step each. */
 	taken?: (day: LocalDay) => readonly ClockTime[];
+	/** What the approved customer has booked before. */
+	kept?: KeptBooking;
 }
 
 const MINUTE_MS = 60_000;
@@ -161,7 +171,7 @@ function spanOf(day: LocalDay, time: ClockTime, minutes: number): Span {
 	return { start, end: start + minutes * MINUTE_MS };
 }
 
-/** An invented shop held in memory, with the rules of the real shop's database. For development and tests. */
+/** An invented shop held in memory, with the rules of the real shop's database. */
 export function createRehearsalShop({
 	now = () => new Date(),
 	customers = new Map<string, Standing>([
@@ -169,9 +179,18 @@ export function createRehearsalShop({
 		[PENDING_TOKEN, "pending"],
 	]),
 	taken = takenByOthers,
+	kept,
 }: RehearsalOptions = {}): Shop {
 	/** Each customer's one booking, by token. */
 	const bookings = new Map<string, { booking: Booking; span: Span }>();
+
+	function write(token: string, services: Service[], day: LocalDay, time: ClockTime): Booking {
+		const booking = { id: randomUUID(), services, day, time };
+		bookings.set(token, { booking, span: spanOf(day, time, minutesTogether(services)) });
+		return booking;
+	}
+
+	if (kept) write(APPROVED_TOKEN, servicesOf(FACTS, kept.services), kept.day, kept.time);
 
 	function standingOf({ token }: Caller): Standing {
 		return (token !== null && customers.get(token)) || "signed_out";
@@ -227,10 +246,7 @@ export function createRehearsalShop({
 			if (standingOf(caller) !== "approved") throw new ShopError("not_approved");
 			if (heldBy(token)) throw new ShopError("already_booked");
 			if (!freeTimes(serviceIds, day).includes(time)) throw new ShopError("slot_unavailable");
-
-			const booking = { id: randomUUID(), services, day, time };
-			bookings.set(token, { booking, span: spanOf(day, time, minutesTogether(services)) });
-			return booking;
+			return write(token, services, day, time);
 		},
 
 		async cancel(caller, bookingId) {
