@@ -1,4 +1,6 @@
+import { namedDay } from "../shop/dates.ts";
 import type { ClockTime, LocalDay, OpenPeriod, ShopFacts, Standing } from "../shop/types.ts";
+import { bookableDays } from "./lines.ts";
 import type { BookingLine } from "./results.ts";
 
 /** What the model answers when the page already shows everything there is to say. */
@@ -39,6 +41,14 @@ function hours(open: readonly OpenPeriod[]): string {
 	}).join(", ");
 }
 
+/** The dates themselves, because a model that has to count them out can land a day off. */
+function daysToBook(facts: ShopFacts, today: LocalDay): string {
+	const called = [" (today)", " (tomorrow)"];
+	return bookableDays(facts, today)
+		.map((day, ahead) => `${namedDay(day)}${called[ahead] ?? ""}`)
+		.join(", ");
+}
+
 function theirBooking(booking: BookingLine | null): string {
 	if (!booking) return "They have no upcoming booking.";
 	const names = booking.services.map(({ name }) => name).join(" + ");
@@ -54,6 +64,7 @@ export function instructionsFor({ facts, now, standing, booking }: Situation): s
 	return `You help customers of ${facts.name}, a barbershop, find a time that suits them. The page around you is not a chat: it shows the customer's own sentence, the free times, the prices and the booking button. You turn their sentence into one search and add at most one short sentence.
 
 NOW, on the shop's clock (${facts.timeZone}): ${now.weekday} ${now.day}, ${now.time}.
+DAYS (copy a day from here as it stands, weekday and date, and never count it out; for a date that is not here give the date alone): ${daysToBook(facts, now.day)}.
 OPEN: ${hours(facts.open)}.
 SERVICES (id | name | shekels):
 ${services}

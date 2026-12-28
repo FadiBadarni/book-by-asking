@@ -1,8 +1,8 @@
-import { addDays, localOf, minutesOf, weekdayOf } from "../shop/dates.ts";
+import { localOf, minutesOf, weekdayOf } from "../shop/dates.ts";
 import { minutesTogether, servicesOf } from "../shop/services.ts";
 import { type ClockTime, type LocalDay, type Shop, ShopError } from "../shop/types.ts";
 import { apart, bestOf, fitsHours, type Hours } from "./hours.ts";
-import { dayLine, serviceLine, totalOf } from "./lines.ts";
+import { bookableDays, dayLine, serviceLine, totalOf } from "./lines.ts";
 import type { DayProblem, DayTimes, FoundTimes } from "./results.ts";
 
 export interface TimesQuery extends Hours {
@@ -35,7 +35,7 @@ export async function findTimes(shop: Shop, query: TimesQuery, now: Date): Promi
 	const facts = await shop.facts();
 	const services = servicesOf(facts, query.services);
 	const { day: today, time: clock } = localOf(now, facts.timeZone);
-	const bookable = Array.from({ length: facts.windowDays }, (_, ahead) => addDays(today, ahead));
+	const bookable = bookableDays(facts, today);
 
 	/** Why a day cannot have a time, as far as the calendar tells. */
 	function ruledOut(day: LocalDay): DayProblem | null {

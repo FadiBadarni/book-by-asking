@@ -1,5 +1,5 @@
-import { weekdayName, weekdayOf } from "../shop/dates.ts";
-import type { Booking, LocalDay, Service } from "../shop/types.ts";
+import { addDays, weekdayName, weekdayOf } from "../shop/dates.ts";
+import type { Booking, LocalDay, Service, ShopFacts } from "../shop/types.ts";
 import type { BookingLine, ServiceLine } from "./results.ts";
 
 /** The public fields of a service. Its length stays inside: no finishing time is ever shown. */
@@ -15,6 +15,11 @@ export function totalOf(services: readonly Service[]): number {
 /** A day with its weekday spelled out, which a model gets wrong when it counts for itself. */
 export function dayLine(day: LocalDay): { day: LocalDay; weekday: string } {
 	return { day, weekday: weekdayName(weekdayOf(day)) };
+}
+
+/** Every day that can be booked, today first. */
+export function bookableDays({ windowDays }: ShopFacts, today: LocalDay): LocalDay[] {
+	return Array.from({ length: windowDays }, (_, ahead) => addDays(today, ahead));
 }
 
 /** The public fields of a booking. */
