@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { PageData } from "@/ask/booking-page.tsx";
 import { isLanguage } from "@/ask/language.ts";
 import { addDays, localOf } from "@/shop/dates.ts";
-import { shop } from "@/shop/index.ts";
+import { invented, shop } from "@/shop/index.ts";
 import { APPROVED_TOKEN, PENDING_TOKEN } from "@/shop/rehearsal.ts";
 import type { ShopFacts } from "@/shop/types.ts";
 
@@ -21,14 +21,15 @@ interface Practice {
 const siteKey = process.env.NEXT_PUBLIC_TENSORPASS_SITE_KEY || null;
 
 function rehearsalOf({ services, windowDays }: ShopFacts, today: string, { as, ai }: Practice) {
-	if (process.env.NODE_ENV === "production" || process.env.SHOP_SLUG) return null;
+	if (!invented) return null;
 	const [plain, , one, two] = services.map(({ id }) => id);
 	if (!plain || !one || !two) return null;
 	const days = Array.from({ length: windowDays }, (_, away) => addDays(today, away));
+	const real = process.env.NODE_ENV === "production" || (siteKey && ai !== "rehearsal");
 	return {
 		token: as === "pending" ? PENDING_TOKEN : APPROVED_TOKEN,
 		signedIn: as !== "visitor",
-		ai: siteKey && ai !== "rehearsal" ? null : { services: { plain, one, two }, days, thinks: 1100 },
+		ai: real ? null : { services: { plain, one, two }, days, thinks: 1100 },
 	};
 }
 

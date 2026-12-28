@@ -17,7 +17,7 @@ export interface PageData {
 	drawnAt: number;
 	language: Language;
 	siteKey: string | null;
-	/** Set in development without a real shop: a sample customer, and a stand-in for their AI where none is real. */
+	/** Set where the shop is invented: a sample customer and, in development only, a stand-in for their AI. */
 	rehearsal: { token: string; signedIn: boolean; ai: Rehearsal | null } | null;
 }
 
