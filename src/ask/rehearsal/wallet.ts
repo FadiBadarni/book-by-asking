@@ -1,6 +1,6 @@
 import type { ChatEvent, WalletProvider } from "@tensorpass/aiconnect";
 import type { Hours } from "../../mcp/hours.ts";
-import { NOTHING_TO_ADD } from "../../mcp/instructions.ts";
+import { HOW_MANY, NOTHING_TO_ADD } from "../../mcp/instructions.ts";
 import { namedDay } from "../../shop/dates.ts";
 import { readAnswer } from "../shop-tools.ts";
 
@@ -74,6 +74,9 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 	const dayMeant = (means: string) =>
 		/\d/.test(means) ? named[Number(means)] : named.find((day) => day.startsWith(means));
 
+	const cuts: Record<string, string> = { one: services.one, two: services.two, "how many": HOW_MANY };
+	const serviceMeant = (means = "") => cuts[means] ?? services.plain;
+
 	const calls = (name: string, args: object) => ({
 		content: "",
 		toolCalls: [{ id: crypto.randomUUID(), name, arguments: args }],
@@ -94,16 +97,15 @@ export function rehearsalWallet({ services, days, thinks }: Rehearsal): WalletPr
 				const { day, time } = found.best;
 				return calls("book_time", { services: found.services.map(({ id }) => id), day, time });
 			}
-			return { content: NOTHING_TO_ADD, toolCalls: undefined };
+			return { content: found ? NOTHING_TO_ADD : ASKS_BACK, toolCalls: undefined };
 		}
 		const people = match(PEOPLE, said);
 		const number = people?.means === "how many" ? /ولدين|اثنين|שניים|two/iu.exec(text)?.[0] : undefined;
 		const who = people && number ? { ...people, means: "two" } : people;
-		if (who?.means === "how many") return { content: ASKS_BACK, toolCalls: undefined };
 		const day = match(DAYS, said);
 		const time = match(HOURS, said);
 		const args = {
-			services: [who?.means === "two" ? services.two : who?.means === "one" ? services.one : services.plain],
+			services: [serviceMeant(who?.means)],
 			...(day ? { days: [dayMeant(day.means)] } : {}),
 			...time?.means,
 			heard: {

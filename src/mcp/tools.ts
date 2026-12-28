@@ -12,6 +12,7 @@ import { MAX_SERVICES } from "../shop/services.ts";
 import { type Caller, type Shop, ShopError, type Standing } from "../shop/types.ts";
 import { bookTime, cancelBooking, myBooking } from "./bookings.ts";
 import { findTimes } from "./find-times.ts";
+import { HOW_MANY } from "./instructions.ts";
 import type { RefusedResult, ToolAnswer } from "./results.ts";
 import { describeShop, type ShopFactsResult } from "./shop-facts.ts";
 
@@ -60,8 +61,12 @@ const Services = z
 	.array(z.string().min(1).max(36))
 	.min(1)
 	.max(MAX_SERVICES)
+	.refine((ids) => !ids.includes(HOW_MANY), {
+		error:
+			"They did not say how many children get a cut. Ask them that in one short question, in their language, and search once they answered.",
+	})
 	.describe(
-		"Service ids exactly as the shop lists them, not names, and none twice. Two are done back to back.",
+		`Service ids exactly as the shop lists them, not names, and none twice. Two are done back to back. For a cut with children when the customer did not say how many, give ${HOW_MANY} alone.`,
 	);
 /** An empty list or quote says nothing, and is no reason to refuse a search. */
 const Quotes = z.array(z.string().max(80)).max(3).optional();

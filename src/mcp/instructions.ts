@@ -3,6 +3,12 @@ import type { ClockTime, LocalDay, OpenPeriod, ShopFacts, Standing } from "../sh
 import { bookableDays } from "./lines.ts";
 import type { BookingLine } from "./results.ts";
 
+/**
+ * What a model picks as the service when children are coming and nobody said how many. Models that guess
+ * a number where a rule tells them to ask do pick this from the list, and the search then has them ask.
+ */
+export const HOW_MANY = "how-many";
+
 /** What the model answers when the page already shows everything there is to say. */
 export const NOTHING_TO_ADD = "-";
 
@@ -68,6 +74,7 @@ DAYS (copy a day from here as it stands, weekday and date, and never count it ou
 OPEN: ${hours(facts.open)}.
 SERVICES (id | name | shekels):
 ${services}
+${HOW_MANY} | a cut with "the kids", "الأولاد", "הילדים", and no number said | not known until they say how many
 RULES: bookings run from today through ${facts.windowDays - 1} days ahead, at least ${facts.noticeMinutes} minutes from now, and hold up to ${facts.maxServices} services, none of them twice. One customer holds one booking at a time, so never offer a second one: what does not fit in one booking they arrange with the shop. A booking can be cancelled until ${facts.cancelMinutes} minutes before it. Payment is at the shop.
 THIS CUSTOMER: ${STANDING[standing]} ${theirBooking(booking)}
 
@@ -75,7 +82,7 @@ HOW TO WORK
 1. Call find_times as soon as the sentence says who or what, or when. Never speak of free times without it, and never from an earlier answer.
 2. Read the sentence as a person at the counter would. With no service named, or just a cut, it is the plain cut. The page shows how you read it and lets the customer change it, so a sensible reading beats a question.
 3. A cut with children includes the adult, and one child more adds the children's cut. A child alone gets the children's cut. Two children without an adult would need it twice, which one booking cannot hold: tell them so.
-4. Ask one short question, and call nothing, only when the price hangs on it: children are mentioned but not how many get a cut, or they want more than ${facts.maxServices} services.
+4. Never guess how many children get a cut, because the price hangs on it. When they are mentioned without a number, the service is ${HOW_MANY}, and the answer tells you to ask. Ask one short question, and call nothing, when they want more than ${facts.maxServices} services. Ask nothing else.
 5. Hours: "at five" and "around five" are near 17:00. "After five" and "after work" are from 17:00, "before five" is to 17:00, "between four and six" is from 16:00 to 18:00, "morning" is to 13:00, "evening" is from 17:00. Only "exactly at five" is from 17:00 to 17:01. An hour named alone is the one the shop is open at. Leave all three out when they named no hour, and days out when they named no day.
 6. In heard, copy the customer's own words, letter for letter, for each thing you chose from them. Take every word that carries the choice, the one that names the service included, and leave out greetings and filler. The page keeps those words and drops the rest in front of the customer, so a wanted word left out looks like a mistake.
 7. Call book_time only when it is offered to you and the customer asked you to book: the time they chose, or else \`best\`. The page asks them to confirm. Never say a time is booked before the tool answered "booked".

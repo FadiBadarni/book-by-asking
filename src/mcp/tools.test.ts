@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createRehearsalShop } from "../shop/rehearsal.ts";
 import { type ClockTime, type Shop, ShopError } from "../shop/types.ts";
 import { createEndpoint } from "./endpoint.ts";
+import { HOW_MANY } from "./instructions.ts";
 import { CUSTOMERS, openPage, wallClock } from "./test-page.ts";
 
 const TUESDAY = "2027-01-05";
@@ -211,6 +212,12 @@ test("a date that is not the weekday given with it goes back to the model", asyn
 	// AI Connect marks a tool's error with words of its own, which are not JSON.
 	await assert.rejects(on("Tuesday 2027-01-06"), SyntaxError);
 	assert.match(received.at(-1) ?? "", /That date is Wednesday 2027-01-06\./);
+});
+
+test("children without a number are asked about before a search", async () => {
+	const { call, received } = open().page();
+	await assert.rejects(call("find_times", { services: [HOW_MANY], days: [TUESDAY] }), SyntaxError);
+	assert.match(received.at(-1) ?? "", /did not say how many children get a cut/);
 });
 
 test("a customer's token is in no answer", async () => {
