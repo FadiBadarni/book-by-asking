@@ -4,6 +4,9 @@ import type { Shop } from "./types.ts";
 
 const SETTINGS = ["SHOP_SLUG", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
 
+/** Whether the shop is the rehearsal, as it is where no real one is set. */
+export const invented = !process.env.SHOP_SLUG;
+
 /** The real shop when it is fully configured, the rehearsal when nothing is; in between is a mistake. */
 export function shopFrom(env: Readonly<Record<string, string | undefined>>): Shop {
 	const { SHOP_SLUG: slug, SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: publishableKey } = env;

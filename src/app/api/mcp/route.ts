@@ -1,8 +1,13 @@
 import { createEndpoint, onlyPost } from "../../../mcp/endpoint.ts";
-import { shop } from "../../../shop/index.ts";
+import { createVisitorEndpoint } from "../../../mcp/visitor-endpoint.ts";
+import { invented, shop } from "../../../shop/index.ts";
 
 /** One booking takes about 8 requests, and an office or a mobile network can share one address. */
-const answer = createEndpoint({ shop, aMinute: 240 });
+const options = { aMinute: 240 };
+const answer =
+	invented && process.env.NODE_ENV === "production"
+		? createVisitorEndpoint(options)
+		: createEndpoint({ shop, ...options });
 
 /** Prints each call before it is answered, so that what a real model asked for can be read. */
 async function printing(request: Request): Promise<Response> {
